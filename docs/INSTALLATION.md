@@ -25,7 +25,10 @@ npm run admin:create -- --email vous@exemple.org --name "Votre nom"
 npx wrangler d1 execute sermonnotes-db --local --file=scripts/seed-demo.sql
 
 # 6. Lancer l'application (interface + API dans le runtime Workers)
-npm run dev
+npm run dev        # transcription simulée, hors ligne
+# ou
+npx wrangler login # une seule fois
+npm run dev:ai     # vraie transcription Whisper (consomme le quota gratuit du jour)
 ```
 
 Ouvrez http://localhost:5173 et connectez-vous.
@@ -34,7 +37,8 @@ Ouvrez http://localhost:5173 et connectez-vous.
 
 | Commande | Effet |
 | --- | --- |
-| `npm run dev` | Serveur de développement (React + Worker) |
+| `npm run dev` | Serveur de développement, transcription simulée |
+| `npm run dev:ai` | Serveur de développement avec le vrai Whisper |
 | `npm test` | Tests unitaires |
 | `npm run typecheck` | Vérification TypeScript (front, Worker, outils) |
 | `npm run build` | Build de production dans `dist/` |

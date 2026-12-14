@@ -4,7 +4,8 @@ import type { PublicUser } from "../shared/types";
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
-  // Phase 3 : AI: Ai;  (aucun stockage de fichiers : pas de R2)
+  /** Workers AI (Whisper, LLM). Aucun stockage de fichiers : pas de R2. */
+  AI?: Ai;
 
   APP_NAME: string;
   SESSION_TTL_HOURS: string;
@@ -19,6 +20,8 @@ export interface Env {
   SESSION_PEPPER?: string;
   /** "development" en local (défini dans .dev.vars) : autorise les cookies non Secure sur http://localhost. */
   ENVIRONMENT?: string;
+  /** "true" : transcription simulée, sans appel à Workers AI (tests locaux, aucun quota consommé). */
+  TRANSCRIPTION_MOCK?: string;
 }
 
 export interface AppVariables {

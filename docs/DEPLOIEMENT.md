@@ -60,4 +60,6 @@ npm run deploy
 ## Ressources
 
 SermonNotes ne stocke aucun fichier : ni R2 ni carte bancaire ne sont nécessaires.
-En phase 3, il suffira de décommenter le binding `ai` dans `wrangler.jsonc` (Workers AI est inclus dans l'offre gratuite).
+Workers AI (Whisper) est activé par le binding `ai` de `wrangler.jsonc` : rien à créer, il est inclus dans l'offre gratuite (10 000 neurones par jour, soit environ 3 h 30 d'audio).
+
+Pour un usage régulier, l'offre Workers Paid (5 $/mois) est recommandée : elle lève la limite de 10 ms de calcul par requête et permet de dépasser le quota quotidien (≈ 0,06 $ par enseignement de 2 h). Le budget quotidien se règle avec la variable `DAILY_NEURON_BUDGET`.

@@ -57,11 +57,11 @@ sermonnotes/
 │   ├── middleware/             # auth (sessions, rôles), sécurité (en-têtes, CSRF)
 │   ├── lib/                    # crypto, sessions, validation, http
 │   ├── routes/                 # auth, dashboard, sermons (+ transcription, analyse…)
-│   └── services/               # [P3] transcription, [P4] llm/, analysis, bible-refs
+│   └── services/               # transcription (Whisper, budget, nettoyage) ; [P4] llm/, analysis
 ├── src/                        # Frontend (React)
 │   ├── i18n/                   # fr.ts (+ autres langues plus tard)
 │   ├── lib/                    # api, auth, format, media (analyse locale des fichiers)
-│   │                           # [P3] audio/ (décodage, découpage), [P6] pdf/
+│   │                           # audio/ (lecture par tranches, DSP), transcription.ts (pilote) ; [P6] pdf/
 │   ├── components/             # brand, layout, ui (Button, Field, FormControls, ConfirmDialog…)
 │   └── pages/                  # Login, Dashboard, NewSermon, Sermon, Library, Settings
 ├── scripts/                    # create-admin.mjs, seed-demo.sql
@@ -111,7 +111,7 @@ login_attempts   usage_counters
 
 | # | Limite | Conséquence | Solution retenue |
 | --- | --- | --- | --- |
-| 1 | **Workers AI : 10 000 neurones/jour** gratuits ; Whisper turbo ≈ 46,63 neurones par minute d'audio. | 2 h ≈ 5 600 neurones (56 % du quota du jour), avant la structuration LLM. | Compteur dans D1, budget configurable ; au-delà, la transcription s'arrête proprement et reprend le lendemain là où elle s'était arrêtée. Import de transcriptions YouTube pour économiser le quota. En offre Workers Paid (5 $/mois) : ≈ 0,06 $ par enseignement de 2 h au-delà du gratuit. |
+| 1 | **Workers AI : 10 000 neurones/jour** gratuits ; Whisper turbo ≈ 46,63 neurones par minute d'audio. | 2 h ≈ 5 600 neurones (56 % du quota du jour), avant la structuration LLM. | Compteur dans D1, budget configurable ; au-delà, la transcription s'arrête proprement, et le bouton « Reprendre » la relance le lendemain là où elle s'était arrêtée. Les passages silencieux ne sont pas envoyés à Whisper. Import de transcriptions YouTube pour économiser le quota. En offre Workers Paid (5 $/mois) : ≈ 0,06 $ par enseignement de 2 h au-delà du gratuit. |
 | 2 | **Workers gratuit : 10 ms de CPU par requête.** | Serré pour PBKDF2 (connexion) et l'encodage des morceaux audio. | Morceaux courts (~30 s) ; à vérifier au premier déploiement. Production : Workers Paid recommandé. |
 | 3 | Pas de ffmpeg dans un Worker. | Extraction audio impossible côté serveur. | Fait dans le navigateur. Conseil : utiliser le fichier **audio M4A** de Zoom. |
 | 4 | Corps de requête : 100 Mo. | — | Seuls des morceaux d'environ 1 Mo sont envoyés. |
@@ -121,7 +121,19 @@ login_attempts   usage_counters
 | 8 | LLM : contexte limité, coût en neurones. | 2 h ≈ 20 000 mots. | Analyse par blocs (~15 min) avec résumé cumulatif, puis synthèse ; résultat mis en cache. |
 | 9 | YouTube interdit le téléchargement automatique sans accord. | Pas d'import par simple lien. | Collage de la transcription YouTube, ou téléchargement depuis YouTube Studio pour sa propre chaîne. |
 
-## 6. Sécurité
+## 6. Transcription (phase 3) en détail
+
+1. L'utilisateur lance la transcription depuis la fiche. Si la page a été rechargée, il resélectionne le fichier : son empreinte est comparée à celle enregistrée à la création.
+2. `POST /transcription/start` crée (ou reprend) la tâche ; `GET /transcription` renvoie les passages déjà connus.
+3. Le navigateur lit l'audio par tranches (mediabunny + WebCodecs), le convertit en mono 16 kHz, cherche le moment le plus calme entre 26 et 34 s pour couper, puis envoie un WAV en base64 (≈ 1,3 Mo) à `POST /transcription/segments/:index?start=&end=`.
+4. Le Worker vérifie le budget du jour, appelle `@cf/openai/whisper-large-v3-turbo` (`vad_filter`, `condition_on_previous_text: false`, prompt avec titre et verset), retire les sous-titres fantômes de Whisper, enregistre le texte et le WebVTT. Un passage déjà transcrit n'est jamais renvoyé à l'IA. Un passage silencieux n'est pas envoyé du tout.
+5. Erreur passagère : 3 tentatives avec attente croissante, puis nouvelle série en fin de parcours. Échec persistant : bouton « Relancer les passages en échec ». Coupure réseau : le trou est détecté à la reprise et retranscrit.
+6. `POST /transcription/complete` refuse d'assembler s'il reste un passage manquant ou en échec, puis assemble le texte complet, sans résumé.
+7. Pendant la transcription : avertissement avant de fermer l'onglet, écran maintenu allumé (Wake Lock), bouton « Mettre en pause ».
+
+Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne hors ligne) ; `npm run dev:ai` utilise le vrai Whisper (nécessite `npx wrangler login`).
+
+## 7. Sécurité
 
 - Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
@@ -130,13 +142,13 @@ login_attempts   usage_counters
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 
-## 7. Plan de développement
+## 8. Plan de développement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Projet, design system, navigation, tableau de bord, authentification | ✅ |
 | 2 | Formulaire « Nouvel enseignement », vérification locale des fichiers (format, signature, taille, durée, empreinte, doublons), import de transcriptions YouTube/SRT/VTT/texte, fiche enseignement, suppression | ✅ |
-| 3 | Décodage audio dans le navigateur, découpage sur silences, envoi à Whisper morceau par morceau, progression, reprise, relance des morceaux en échec, budget de neurones | À venir |
+| 3 | Décodage audio dans le navigateur, découpage sur silences, envoi à Whisper morceau par morceau, progression, pause/reprise, relance des morceaux en échec, détection des trous, budget de neurones | ✅ |
 | 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques classées, conclusion | À venir |
 | 5 | Éditeur deux colonnes, correction de la transcription, réorganisation, sauvegarde automatique, prévisualisation | À venir |
 | 6 | PDF (couverture, sommaire cliquable, chapitres, encadrés, conclusion, annexe), téléchargement et envoi vers Google Drive | À venir |

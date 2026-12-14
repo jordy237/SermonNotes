@@ -14,7 +14,7 @@ import { requireRole } from "../middleware/auth";
 export const sermonRoutes = new Hono<AppContext>();
 
 /** Un enseignement est visible par son propriétaire, et par les administrateurs. */
-async function loadOwnedSermon(c: Context<AppContext>, id: string): Promise<SermonRow> {
+export async function loadOwnedSermon(c: Context<AppContext>, id: string): Promise<SermonRow> {
   const user = c.get("user");
   const row = await c.env.DB.prepare("SELECT * FROM sermons WHERE id = ?").bind(id).first<SermonRow>();
   if (!row || (row.owner_id !== user.id && user.role !== "admin")) {
@@ -23,7 +23,7 @@ async function loadOwnedSermon(c: Context<AppContext>, id: string): Promise<Serm
   return row;
 }
 
-interface SermonRow {
+export interface SermonRow {
   id: string;
   owner_id: string;
   title: string;
@@ -224,7 +224,8 @@ sermonRoutes.get("/:id/transcript", async (c) => {
   const s = await loadOwnedSermon(c, c.req.param("id"));
   const { results } = await c.env.DB.prepare(
     `SELECT segment_index, start_time, end_time, COALESCE(edited_text, text) AS text
-       FROM transcript_segments WHERE sermon_id = ? AND status = 'done' ORDER BY segment_index`,
+       FROM transcript_segments
+      WHERE sermon_id = ? AND status = 'done' AND COALESCE(edited_text, text, '') <> '' ORDER BY start_time`,
   )
     .bind(s.id)
     .all<{ segment_index: number; start_time: number; end_time: number; text: string }>();

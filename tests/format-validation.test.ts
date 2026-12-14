@@ -4,6 +4,7 @@ import { loginSchema } from "../worker/lib/validation";
 
 describe("formatage", () => {
   it("formate les durées d'enseignement", () => {
+    expect(formatDuration(27)).toBe("moins d'une minute");
     expect(formatDuration(null)).toBe("—");
     expect(formatDuration(47 * 60)).toBe("47 min");
     expect(formatDuration(2 * 3600)).toBe("2 h");

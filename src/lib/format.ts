@@ -15,6 +15,7 @@ export function formatSermonDate(isoDay: string): string {
 /** Durée en secondes → "1 h 52" ou "47 min". */
 export function formatDuration(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return "—";
+  if (seconds < 60) return "moins d'une minute";
   const totalMin = Math.round(seconds / 60);
   const h = Math.floor(totalMin / 60);
   const min = totalMin % 60;

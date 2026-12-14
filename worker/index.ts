@@ -6,6 +6,7 @@ import { sameOriginGuard, securityHeaders } from "./middleware/security";
 import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
 import { sermonRoutes } from "./routes/sermons";
+import { transcriptionRoutes } from "./routes/transcription";
 import type { AppConfig } from "../shared/types";
 import { intVar } from "./lib/http";
 
@@ -23,6 +24,7 @@ app.use("/dashboard/*", requireAuth);
 app.route("/dashboard", dashboardRoutes);
 app.use("/sermons/*", requireAuth);
 app.use("/sermons", requireAuth);
+app.route("/sermons", transcriptionRoutes);
 app.route("/sermons", sermonRoutes);
 app.get("/config", requireAuth, (c) =>
   c.json<AppConfig>({

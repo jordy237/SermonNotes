@@ -12,12 +12,17 @@ Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription 
 | --- | --- | --- |
 | 1 | Architecture, design system, navigation, tableau de bord, authentification | ✅ Terminée |
 | 2 | Nouvel enseignement, vérification des fichiers, import de transcriptions YouTube/SRT/VTT, fiche | ✅ Terminée |
-| 3 | Transcription Whisper asynchrone | À venir |
+| 3 | Transcription Whisper (navigateur → Worker), pause/reprise, quota, relance | ✅ Terminée |
 | 4 | Structuration IA (chapitres, références bibliques) | À venir |
 | 5 | Éditeur de contenu | À venir |
 | 6 | Génération PDF | À venir |
 | 7 | Bibliothèque, recherche, filtres | À venir |
 | 8 | Tests, sécurité, déploiement final | À venir |
+
+## Développement : deux modes
+
+- `npm run dev` : transcription **simulée**, hors ligne, aucun quota consommé (idéal pour tester l'interface).
+- `npm run dev:ai` : **vrai Whisper** via Workers AI (exécutez d'abord `npx wrangler login` ; le quota gratuit du jour est consommé).
 
 ## Démarrage rapide
 
@@ -58,6 +63,11 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | GET | `/api/sermons/:id` | propriétaire / admin | Fiche complète |
 | GET | `/api/sermons/:id/transcript` | propriétaire / admin | Passages datés de la transcription |
 | DELETE | `/api/sermons/:id` | éditeur, propriétaire / admin | Supprime l'enseignement et tout son contenu |
+| GET | `/api/sermons/:id/transcription` | propriétaire / admin | État : tâche, passages, budget du jour, estimation |
+| POST | `/api/sermons/:id/transcription/start` | éditeur | Démarre ou reprend (vérifie l'empreinte du fichier) |
+| POST | `/api/sermons/:id/transcription/segments/:index?start=&end=` | éditeur | Transcrit un morceau (corps : WAV 16 kHz en base64) ; 429 si quota atteint |
+| POST | `/api/sermons/:id/transcription/pause` | éditeur | Met en pause |
+| POST | `/api/sermons/:id/transcription/complete` | éditeur | Assemble la transcription (refusé s'il manque un passage) |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
 

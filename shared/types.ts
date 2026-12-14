@@ -113,3 +113,28 @@ export interface CreateSermonResponse {
   id: string;
   segmentCount: number;
 }
+
+export interface TranscriptionSegmentState {
+  index: number;
+  start: number;
+  end: number;
+  status: "pending" | "processing" | "done" | "failed";
+  attempts: number;
+  error: string | null;
+}
+
+export interface TranscriptionState {
+  job: { id: string; status: JobStatus; progress: number } | null;
+  segments: TranscriptionSegmentState[];
+  budget: { used: number; limit: number; resetAt: string };
+  estimate: { neurons: number; segments: number } | null;
+  mock: boolean;
+}
+
+export interface SegmentResult {
+  index: number;
+  start: number;
+  end: number;
+  text: string;
+  skipped: boolean;
+}

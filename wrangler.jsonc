@@ -43,6 +43,35 @@
   // Aucun stockage de fichiers (pas de R2) : la vidéo reste sur l'ordinateur de
   // l'utilisateur, les PDF sont générés à la demande dans le navigateur.
 
-  // ── PHASE 3 : transcription (à activer) ──────────────────────────────────────
-  // ,"ai": { "binding": "AI" }
+  // ── PHASE 3 : transcription ──────────────────────────────────────────────────
+  // Workers AI (Whisper). En local (`npm run dev:ai`), ce binding appelle le vrai service
+  // Cloudflare : il faut être connecté (`npx wrangler login`) et le quota est consommé.
+  ,"ai": { "binding": "AI" }
+
+  // ── Environnement de développement hors ligne (`npm run dev`) ────────────────
+  // Identique à la production, sans Workers AI : la transcription est simulée.
+  // (Les bindings et variables ne sont pas hérités par un environnement : ils sont répétés.)
+  ,"env": {
+    "local": {
+      "vars": {
+        "APP_NAME": "SermonNotes",
+        "SESSION_TTL_HOURS": "168",
+        "PBKDF2_ITERATIONS": "100000",
+        "LOGIN_MAX_ATTEMPTS": "5",
+        "LOGIN_WINDOW_MINUTES": "15",
+        "MAX_FILE_MB": "4096",
+        "DAILY_NEURON_BUDGET": "9000",
+        "DEFAULT_LANGUAGE": "fr",
+        "TRANSCRIPTION_MOCK": "true"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "sermonnotes-db",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
 }

@@ -11,7 +11,8 @@ import { api, ApiRequestError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDuration, formatSermonDate, formatTimestamp } from "../lib/format";
 import { formatBytes } from "../lib/media";
-import { forgetSelectedFile, getSelectedFile } from "../lib/selected-files";
+import { forgetSelectedFile } from "../lib/selected-files";
+import { TranscriptionPanel } from "../components/TranscriptionPanel";
 
 const SOURCE_LABEL = {
   file: "Enregistrement",
@@ -24,7 +25,7 @@ export function SermonPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const justCreated = Boolean((location.state as { created?: boolean } | null)?.created);
+  const [justCreated, setJustCreated] = useState(Boolean((location.state as { created?: boolean } | null)?.created));
 
   const [sermon, setSermon] = useState<SermonDetail | null>(null);
   const [segments, setSegments] = useState<TranscriptSegmentDto[] | null>(null);
@@ -109,7 +110,18 @@ export function SermonPage() {
 
       <div className="mt-10 grid gap-12 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
-          <NextStep sermon={sermon} />
+          {rec?.sourceType === "file" && ["uploaded", "transcribing", "failed"].includes(sermon.status) ? (
+            <TranscriptionPanel
+              sermon={sermon}
+              onStarted={() => {
+                setJustCreated(false);
+                setSermon((s) => (s ? { ...s, status: "transcribing" } : s));
+              }}
+              onCompleted={() => void load()}
+            />
+          ) : (
+            <NextStep sermon={sermon} />
+          )}
 
           {sermon.description && (
             <p className="mt-10 max-w-[68ch] leading-relaxed text-night-800">{sermon.description}</p>
@@ -227,16 +239,9 @@ function BackLink() {
 
 /** Indique toujours à l'utilisateur où il en est et ce qui vient ensuite. */
 function NextStep({ sermon }: { sermon: SermonDetail }) {
-  const rec = sermon.recording;
   let title: string;
   let body: string;
-  if (sermon.status === "uploaded" && rec?.sourceType === "file") {
-    const inMemory = Boolean(getSelectedFile(sermon.id));
-    title = "Prochaine étape : la transcription";
-    body = `La transcription automatique arrive avec la phase 3. ${
-      inMemory ? "Le fichier est prêt dans cet onglet." : `Gardez le fichier « ${rec.fileName} » : il faudra le resélectionner pour lancer la transcription.`
-    }`;
-  } else if (sermon.status === "transcribed") {
+  if (sermon.status === "transcribed") {
     title = "Transcription prête";
     body = "Prochaine étape : la structuration par l'IA (chapitres, références bibliques, synthèse), qui arrive avec la phase 4.";
   } else {

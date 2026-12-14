@@ -70,7 +70,11 @@ dashboardRoutes.get("/stats", async (c) => {
       .bind(userId),
     db
       .prepare(
-        `SELECT j.id, j.sermon_id, s.title AS sermon_title, j.job_type, j.status, j.progress,
+        `SELECT j.id, j.sermon_id, s.title AS sermon_title, j.job_type,
+                -- La transcription est pilotée par l'onglet : sans nouvelle depuis 3 min, il a été fermé.
+                CASE WHEN j.status = 'running' AND j.updated_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-3 minutes')
+                     THEN 'pending' ELSE j.status END AS status,
+                j.progress,
                 j.error_message, j.updated_at
            FROM jobs j JOIN sermons s ON s.id = j.sermon_id
           WHERE s.owner_id = ? AND (j.status IN ${ACTIVE}
