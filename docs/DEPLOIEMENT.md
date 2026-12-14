@@ -48,14 +48,16 @@ npm run admin:create -- --email vous@exemple.org --name "Votre nom" --remote
 - La connexion fonctionne. Si elle renvoie l'erreur 1102 (CPU dépassé sur l'offre gratuite), voir `docs/LIMITES-CLOUDFLARE.md`.
 - Une requête `/api/dashboard/stats` sans être connecté renvoie 401.
 
-## Ressources des phases suivantes
-
-À créer au moment de la phase concernée, puis décommenter dans `wrangler.jsonc` :
+## Mettre à jour après une nouvelle phase
 
 ```bash
-# Phase 2
-npx wrangler r2 bucket create sermonnotes-files
-# Phase 3
-npx wrangler queues create sermonnotes-jobs
-npx wrangler queues create sermonnotes-jobs-dlq
+git pull                     # ou récupérez les nouveaux fichiers
+npm install
+npm run db:migrate:remote    # applique uniquement les nouvelles migrations
+npm run deploy
 ```
+
+## Ressources
+
+SermonNotes ne stocke aucun fichier : ni R2 ni carte bancaire ne sont nécessaires.
+En phase 3, il suffira de décommenter le binding `ai` dans `wrangler.jsonc` (Workers AI est inclus dans l'offre gratuite).

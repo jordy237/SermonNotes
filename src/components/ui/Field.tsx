@@ -4,11 +4,13 @@ interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
   hint?: string;
   error?: string;
+  /** Affiche « (obligatoire) » après le libellé. */
+  markRequired?: boolean;
 }
 
 /** Champ de formulaire accessible : libellé associé, aide et erreur annoncées. */
 export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
-  { label, hint, error, id, className = "", ...rest },
+  { label, hint, error, id, className = "", markRequired, ...rest },
   ref,
 ) {
   const autoId = useId();
@@ -18,6 +20,7 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
     <div className="flex flex-col gap-1.5">
       <label htmlFor={inputId} className="text-[13px] font-medium text-night-800">
         {label}
+        {markRequired ? <span className="text-slate"> (obligatoire)</span> : null}
       </label>
       <input
         ref={ref}

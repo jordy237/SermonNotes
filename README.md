@@ -2,14 +2,16 @@
 
 Application web privée qui transforme les enregistrements Zoom d'enseignements bibliques (prédications, études, retraites, conventions) en documents PDF structurés : transcription fidèle, chapitres, références bibliques, synthèse et questions de réflexion.
 
-Hébergée entièrement sur Cloudflare (Workers, D1, R2, Queues, Workers AI), conçue pour fonctionner au maximum dans les offres gratuites.
+Hébergée sur Cloudflare (Workers, D1, Workers AI), conçue pour fonctionner au maximum dans les offres gratuites. **Aucun fichier n'est stocké en ligne** : la vidéo reste sur votre ordinateur, seul le texte est conservé, et les PDF sont générés à la demande (envoi vers Google Drive en option).
+
+Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription existante (texte copié depuis YouTube, fichiers .srt / .vtt / .txt).
 
 ## État d'avancement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Architecture, design system, navigation, tableau de bord, authentification | ✅ Terminée |
-| 2 | Importation des enregistrements, upload R2 | À venir |
+| 2 | Nouvel enseignement, vérification des fichiers, import de transcriptions YouTube/SRT/VTT, fiche | ✅ Terminée |
 | 3 | Transcription Whisper asynchrone | À venir |
 | 4 | Structuration IA (chapitres, références bibliques) | À venir |
 | 5 | Éditeur de contenu | À venir |
@@ -32,7 +34,7 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 ## Stack
 
 - **Frontend** : React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, polices Literata et Public Sans auto-hébergées
-- **Backend** : Cloudflare Worker (Hono), D1 (SQLite), R2, Queues, Workers AI
+- **Backend** : Cloudflare Worker (Hono), D1 (SQLite), Workers AI
 - **Tests** : Vitest
 
 ## Documentation
@@ -42,7 +44,7 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 - [Installation locale](docs/INSTALLATION.md)
 - [Déploiement](docs/DEPLOIEMENT.md)
 
-## API (phase 1)
+## API
 
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
@@ -51,6 +53,11 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | POST | `/api/auth/logout` | — | Révoque la session |
 | GET | `/api/auth/me` | connecté | Utilisateur courant |
 | GET | `/api/dashboard/stats` | connecté | Compteurs, derniers enseignements, traitements, quota IA |
+| GET | `/api/config` | connecté | Taille maximale de fichier, langue par défaut |
+| POST | `/api/sermons` | éditeur | Crée un enseignement (source : fichier local ou transcription importée) ; 409 si l'enregistrement existe déjà |
+| GET | `/api/sermons/:id` | propriétaire / admin | Fiche complète |
+| GET | `/api/sermons/:id/transcript` | propriétaire / admin | Passages datés de la transcription |
+| DELETE | `/api/sermons/:id` | éditeur, propriétaire / admin | Supprime l'enseignement et tout son contenu |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
 

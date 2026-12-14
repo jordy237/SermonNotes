@@ -24,7 +24,7 @@
     "PBKDF2_ITERATIONS": "100000",
     "LOGIN_MAX_ATTEMPTS": "5",
     "LOGIN_WINDOW_MINUTES": "15",
-    "MAX_UPLOAD_MB": "2048",
+    "MAX_FILE_MB": "4096",
     "DAILY_NEURON_BUDGET": "9000",
     "DEFAULT_LANGUAGE": "fr"
   },
@@ -40,15 +40,9 @@
     }
   ]
 
-  // ── PHASE 2 : stockage des fichiers (à activer) ──────────────────────────────
-  // ,"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "sermonnotes-files" }]
+  // Aucun stockage de fichiers (pas de R2) : la vidéo reste sur l'ordinateur de
+  // l'utilisateur, les PDF sont générés à la demande dans le navigateur.
 
   // ── PHASE 3 : transcription (à activer) ──────────────────────────────────────
   // ,"ai": { "binding": "AI" }
-  // ,"queues": {
-  //   "producers": [{ "binding": "JOBS", "queue": "sermonnotes-jobs" }],
-  //   "consumers": [{ "queue": "sermonnotes-jobs", "max_batch_size": 1, "max_retries": 3,
-  //                   "dead_letter_queue": "sermonnotes-jobs-dlq" }]
-  // }
-  // ,"triggers": { "crons": ["5 0 * * *"] }  // reprise quotidienne des tâches en pause (quota IA)
 }

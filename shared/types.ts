@@ -65,3 +65,51 @@ export interface DashboardStats {
 export interface ApiError {
   error: { code: string; message: string };
 }
+
+export type SourceType = "file" | "pasted_text" | "caption_file";
+
+export interface RecordingInfo {
+  id: string;
+  sourceType: SourceType;
+  fileName: string | null;
+  fileType: string | null;
+  fileSize: number | null;
+  fingerprint: string | null;
+  duration: number | null;
+  sourceUrl: string | null;
+  status: "selected" | "transcribing" | "transcribed" | "failed";
+}
+
+export interface SermonDetail extends SermonSummary {
+  subtitle: string | null;
+  mainTheme: string | null;
+  mainBibleReference: string | null;
+  description: string | null;
+  language: string;
+  updatedAt: string;
+  recording: RecordingInfo | null;
+  transcript: {
+    source: "whisper" | "imported";
+    segmentCount: number;
+    wordCount: number;
+    isEdited: boolean;
+  } | null;
+  chapterCount: number;
+}
+
+export interface TranscriptSegmentDto {
+  index: number;
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface AppConfig {
+  maxFileMb: number;
+  defaultLanguage: string;
+}
+
+export interface CreateSermonResponse {
+  id: string;
+  segmentCount: number;
+}

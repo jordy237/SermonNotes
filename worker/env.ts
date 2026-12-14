@@ -4,17 +4,14 @@ import type { PublicUser } from "../shared/types";
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
-  // Phases suivantes :
-  // BUCKET: R2Bucket;
-  // AI: Ai;
-  // JOBS: Queue<JobMessage>;
+  // Phase 3 : AI: Ai;  (aucun stockage de fichiers : pas de R2)
 
   APP_NAME: string;
   SESSION_TTL_HOURS: string;
   PBKDF2_ITERATIONS: string;
   LOGIN_MAX_ATTEMPTS: string;
   LOGIN_WINDOW_MINUTES: string;
-  MAX_UPLOAD_MB: string;
+  MAX_FILE_MB: string;
   DAILY_NEURON_BUDGET: string;
   DEFAULT_LANGUAGE: string;
 

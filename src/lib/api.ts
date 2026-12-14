@@ -5,6 +5,8 @@ export class ApiRequestError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** Champs supplémentaires renvoyés par l'API (ex. existingSermonId). */
+    public readonly details: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -40,6 +42,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     res.status,
     payload?.error.code ?? "http_error",
     payload?.error.message ?? `Erreur ${res.status}`,
+    (payload?.error as Record<string, unknown> | undefined) ?? {},
   );
   if (res.status === 401 && !path.startsWith("/auth/login")) onUnauthorized?.();
   throw err;

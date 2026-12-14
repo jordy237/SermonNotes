@@ -5,6 +5,9 @@ import { requireAuth } from "./middleware/auth";
 import { sameOriginGuard, securityHeaders } from "./middleware/security";
 import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
+import { sermonRoutes } from "./routes/sermons";
+import type { AppConfig } from "../shared/types";
+import { intVar } from "./lib/http";
 
 const app = new Hono<AppContext>().basePath("/api");
 
@@ -18,7 +21,16 @@ app.route("/auth", authRoutes);
 // Protégé : toute route déclarée après ce middleware exige une session.
 app.use("/dashboard/*", requireAuth);
 app.route("/dashboard", dashboardRoutes);
-// Phases suivantes : /sermons, /uploads, /transcripts, /chapters, /pdfs, /usage…
+app.use("/sermons/*", requireAuth);
+app.use("/sermons", requireAuth);
+app.route("/sermons", sermonRoutes);
+app.get("/config", requireAuth, (c) =>
+  c.json<AppConfig>({
+    maxFileMb: intVar(c.env.MAX_FILE_MB, 4096),
+    defaultLanguage: c.env.DEFAULT_LANGUAGE || "fr",
+  }),
+);
+// Phases suivantes : /chapters, /analysis, /usage…
 
 app.notFound((c) => c.json({ error: { code: "not_found", message: "Ressource introuvable." } }, 404));
 

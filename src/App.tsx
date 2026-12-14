@@ -4,7 +4,9 @@ import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { AuthProvider } from "./lib/auth";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
-import { LibraryPage, NewSermonPage, NotFoundPage, SettingsPage } from "./pages/PlaceholderPages";
+import { NewSermonPage } from "./pages/NewSermonPage";
+import { LibraryPage, NotFoundPage, SettingsPage } from "./pages/PlaceholderPages";
+import { SermonPage } from "./pages/SermonPage";
 
 export function App() {
   return (
@@ -17,6 +19,7 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="bibliotheque" element={<LibraryPage />} />
               <Route path="parametres" element={<SettingsPage />} />
+              <Route path="enseignements/:id" element={<SermonPage />} />
               <Route element={<ProtectedRoute minRole="editor" />}>
                 <Route path="enseignements/nouveau" element={<NewSermonPage />} />
               </Route>

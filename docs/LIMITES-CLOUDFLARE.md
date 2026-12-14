@@ -7,15 +7,13 @@ Vérifié le **14 décembre 2026** sur developers.cloudflare.com. Les quotas cha
 | Workers — requêtes | 100 000 / jour | 10 M / mois inclus | 00:00 UTC | Interface + API : quelques centaines par jour |
 | Workers — CPU | 10 ms / requête | 30 s par défaut, jusqu'à 5 min | — | Voir risques ci-dessous |
 | Workers — sous-requêtes | 50 / requête | 10 000 / requête | — | Requêtes D1 regroupées |
-| Corps de requête | 100 Mo (dépend du plan de la zone) | idem | — | Parts d'upload de 10 Mo |
+| Corps de requête | 100 Mo (dépend du plan de la zone) | idem | — | Morceaux audio d'environ 1 Mo |
 | Workers AI | 10 000 neurones / jour | 10 000 / jour puis 0,011 $ / 1 000 | 00:00 UTC | Whisper turbo : 46,63 neurones / min d'audio |
 | D1 — lectures | 5 M lignes / jour | 25 Md / mois inclus | 00:00 UTC | Index sur colonnes filtrées |
 | D1 — écritures | 100 000 lignes / jour | 50 M / mois inclus | 00:00 UTC | ~250 lignes par enseignement transcrit |
 | D1 — stockage | 500 Mo par base, 5 Go au total | 10 Go par base | — | Texte uniquement |
-| R2 — stockage | 10 Go-mois | 0,015 $ / Go-mois au-delà | mensuel | Audio + PDF |
-| R2 — classe A (écritures) | 1 M / mois | 4,50 $ / M au-delà | mensuel | ~250 par import de 2 h |
-| R2 — classe B (lectures) | 10 M / mois | 0,36 $ / M au-delà | mensuel | Faible |
-| Queues | 10 000 opérations / jour, rétention 24 h | 1 M / mois inclus, rétention 14 j | 00:00 UTC | ~720 opérations par enseignement de 2 h |
+| R2 | — | — | — | **Non utilisé** : aucun fichier stocké en ligne |
+| Queues | 10 000 opérations / jour | 1 M / mois inclus | 00:00 UTC | Non utilisé pour l'instant |
 
 ## Capacité quotidienne estimée sur l'offre gratuite
 
@@ -30,7 +28,8 @@ Vérifié le **14 décembre 2026** sur developers.cloudflare.com. Les quotas cha
 
 ## Mécanismes anti-gaspillage intégrés
 
-- Empreinte SHA-256 du fichier importé : un même enregistrement n'est pas retranscrit.
+- Empreinte du fichier (taille + 4 premiers et 4 derniers Mo) : un même enregistrement n'est pas retranscrit sans confirmation.
+- Import de transcriptions YouTube / sous-titres : aucun neurone consommé pour la transcription.
 - `jobs.idempotency_key` : une même tâche ne peut pas être lancée deux fois.
 - Relance limitée aux segments en échec, jamais à l'ensemble.
 - Analyse LLM mise en cache tant que la transcription n'a pas changé.

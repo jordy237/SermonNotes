@@ -44,7 +44,7 @@ export const fr = {
   status: {
     draft: "Brouillon",
     uploading: "Import en cours",
-    uploaded: "Importé",
+    uploaded: "Prêt à transcrire",
     transcribing: "Transcription",
     transcribed: "Transcrit",
     analyzing: "Analyse",
@@ -63,7 +63,6 @@ export const fr = {
   jobType: { transcription: "Transcription", analysis: "Analyse IA", pdf: "Génération PDF" },
   comingSoon: {
     library: "La bibliothèque complète (recherche, filtres, vue cartes ou liste) arrive en phase 7.",
-    newSermon: "Le formulaire d'importation et l'envoi vers R2 arrivent en phase 2.",
   },
   settings: {
     account: "Compte",

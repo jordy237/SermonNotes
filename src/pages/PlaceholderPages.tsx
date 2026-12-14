@@ -28,22 +28,12 @@ export function LibraryPage() {
   );
 }
 
-export function NewSermonPage() {
-  return (
-    <>
-      <PageHeader title={t().nav.newSermon} />
-      <Upcoming text={t().comingSoon.newSermon} />
-    </>
-  );
-}
-
 const LIMITS: Array<[string, string, string]> = [
   ["Workers AI", "10 000 neurones par jour", "Whisper turbo ≈ 46,6 neurones par minute d'audio : environ 3 h 30 d'audio par jour."],
   ["Workers (offre gratuite)", "10 ms de CPU par requête", "Suffisant pour l'interface et l'API ; le passage à l'offre payante est conseillé pour les traitements lourds."],
-  ["Corps de requête", "100 Mo maximum", "Les fichiers sont envoyés en morceaux de 10 Mo (upload multipart R2)."],
+  ["Corps de requête", "100 Mo maximum", "Seuls de petits morceaux d'audio (~1 Mo) sont envoyés : la vidéo ne quitte jamais votre ordinateur."],
   ["D1", "5 M lignes lues, 100 000 écrites par jour, 500 Mo par base", "Requêtes indexées et regroupées pour rester très en dessous."],
-  ["R2", "10 Go stockés, 1 M d'écritures par mois", "Audio compressé conservé ; vidéo originale facultative."],
-  ["Queues", "10 000 opérations par jour", "Un message par segment de transcription."],
+  ["Stockage de fichiers", "Non utilisé", "Aucune vidéo ni aucun audio conservé ; PDF générés à la demande (Google Drive en option)."],
 ];
 
 export function SettingsPage() {
