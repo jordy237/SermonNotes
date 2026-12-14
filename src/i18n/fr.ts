@@ -1,0 +1,77 @@
+// Dictionnaire français (langue principale). Pour ajouter une langue : créer en.ts avec
+// la même forme (type Messages) et l'enregistrer dans i18n/index.ts.
+export const fr = {
+  app: { name: "SermonNotes", tagline: "Vos enseignements, transcrits et mis en forme" },
+  nav: {
+    dashboard: "Tableau de bord",
+    library: "Bibliothèque",
+    newSermon: "Nouvel enseignement",
+    settings: "Paramètres",
+    logout: "Se déconnecter",
+    openMenu: "Ouvrir le menu",
+    closeMenu: "Fermer le menu",
+  },
+  login: {
+    title: "Connexion",
+    intro: "Espace privé. Connectez-vous pour accéder à vos enseignements.",
+    email: "Adresse e-mail",
+    password: "Mot de passe",
+    submit: "Se connecter",
+    submitting: "Connexion…",
+    networkError: "Le serveur ne répond pas. Vérifiez votre connexion puis réessayez.",
+  },
+  dashboard: {
+    greeting: "Bonjour",
+    newSermon: "Nouvel enseignement",
+    totals: {
+      sermons: "enseignements",
+      transcriptions: "transcriptions",
+      pdfs: "PDF générés",
+      activeJobs: "traitements en cours",
+    },
+    recentTitle: "Derniers enseignements",
+    recentEmpty: "Aucun enseignement pour l'instant. Importez votre premier enregistrement Zoom pour commencer.",
+    recentEmptyAction: "Importer un enregistrement",
+    seeLibrary: "Toute la bibliothèque",
+    seeAll: "Tout voir",
+    jobsTitle: "Traitements",
+    jobsEmpty: "Aucun traitement en cours. Les transcriptions et analyses lancées apparaîtront ici avec leur progression.",
+    usageTitle: "Quota IA du jour",
+    usageHelp: "Neurones Workers AI consommés aujourd'hui (remise à zéro chaque jour à minuit UTC).",
+    loadError: "Impossible de charger le tableau de bord.",
+    retry: "Réessayer",
+  },
+  status: {
+    draft: "Brouillon",
+    uploading: "Import en cours",
+    uploaded: "Importé",
+    transcribing: "Transcription",
+    transcribed: "Transcrit",
+    analyzing: "Analyse",
+    structured: "Structuré",
+    ready: "PDF prêt",
+    failed: "Échec",
+  },
+  jobStatus: {
+    pending: "En attente",
+    running: "En cours",
+    paused_quota: "En pause (quota)",
+    completed: "Terminé",
+    failed: "Échoué",
+    cancelled: "Annulé",
+  },
+  jobType: { transcription: "Transcription", analysis: "Analyse IA", pdf: "Génération PDF" },
+  comingSoon: {
+    library: "La bibliothèque complète (recherche, filtres, vue cartes ou liste) arrive en phase 7.",
+    newSermon: "Le formulaire d'importation et l'envoi vers R2 arrivent en phase 2.",
+  },
+  settings: {
+    account: "Compte",
+    role: "Rôle",
+    roles: { admin: "Administrateur", editor: "Éditeur", reader: "Lecteur" },
+    limitsTitle: "Limites Cloudflare suivies",
+  },
+  notFound: { title: "Page introuvable", back: "Retour au tableau de bord" },
+};
+
+export type Messages = typeof fr;

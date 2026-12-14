@@ -1,0 +1,88 @@
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/public-sans";
+@import "tailwindcss";
+
+/*
+ * Design system SermonNotes — « bibliothèque numérique ».
+ * Bleu nuit pour la structure, blanc cassé pour la lecture, doré réservé au signet
+ * (élément actif, repère) — jamais en décoration.
+ */
+@theme {
+  --color-night-950: #0c1529;
+  --color-night-900: #111d36;
+  --color-night-800: #1a2a4a;
+  --color-night-700: #26385e;
+  --color-night-600: #3a4d76;
+  --color-paper: #f6f5f1;
+  --color-paper-dim: #eeece6;
+  --color-mist: #e3e5ea;
+  --color-slate: #5a6478;
+  --color-slate-light: #8a93a6;
+  --color-gold: #b4935a;
+  --color-gold-light: #d2b783;
+  --color-gold-soft: #f3ecdf;
+  --color-success: #3f7356;
+  --color-success-soft: #e6efe9;
+  --color-warning: #9a6a1f;
+  --color-warning-soft: #f6eedd;
+  --color-danger: #a3413a;
+  --color-danger-soft: #f6e4e2;
+
+  --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Public Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-card: 0.625rem;
+  --radius-control: 0.5rem;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper font-sans text-night-900;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-gold-soft);
+  }
+}
+
+@layer components {
+  /* Signet doré : marque l'élément actif, comme un ruban de lecture dans un livre. */
+  .signet {
+    position: relative;
+  }
+  .signet::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    bottom: 6px;
+    width: 3px;
+    border-radius: 0 2px 2px 0;
+    background: var(--color-gold-light);
+    transform-origin: top;
+    animation: signet-in 320ms var(--ease-out-soft);
+  }
+  @keyframes signet-in {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

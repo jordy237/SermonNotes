@@ -1,0 +1,5 @@
+# Copier ce fichier en .dev.vars pour le développement local (jamais commité).
+# En production, ces valeurs sont définies avec : npx wrangler secret put <NOM>
+ENVIRONMENT=development
+# Poivre ajouté avant le hachage des jetons de session (chaîne aléatoire longue).
+SESSION_PEPPER=remplacer-par-une-chaine-aleatoire
