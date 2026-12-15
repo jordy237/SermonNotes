@@ -32,7 +32,7 @@ Transcription (≈ 5 600) + structuration (≈ 2 600) ≈ 8 200 neurones : un en
 
 ## Risques à confirmer au premier déploiement
 
-1. **10 ms de CPU** : la connexion (PBKDF2, 100 000 itérations) et l'encodage des segments audio peuvent dépasser cette limite (erreur 1102). Si c'est le cas : passer à Workers Paid (recommandé pour un usage réel), ou utiliser Cloudflare Access pour l'authentification.
+1. **10 ms de CPU** : la connexion (PBKDF2, 100 000 itérations) et l'encodage des segments audio peuvent dépasser cette limite (erreur 1102). Si c'est le cas : passer à Workers Paid (recommandé pour un usage réel) ; pour la connexion seule, on peut aussi réduire `PBKDF2_ITERATIONS` (pas sous 30 000) : chaque mot de passe est réenregistré au nouveau coût à la connexion suivante. Procédure : `docs/DEPLOIEMENT.md`, section « Premier essai réel ».
 2. Les dépassements D1 font échouer les requêtes depuis le 1er septembre 2026 : surveiller le tableau de bord D1.
 3. Mistral Small n'est pas dans la liste officielle des modèles « mode JSON » de Workers AI : SermonNotes demande le JSON par la consigne, le relit avec tolérance et refait une tentative si besoin. Si les réponses sont souvent illisibles, passer `LLM_MODEL` à Llama 3.3 70B (mode JSON natif).
 

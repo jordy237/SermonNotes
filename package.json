@@ -16,6 +16,8 @@
     "cf-typegen": "wrangler types --env-interface CloudflareBindings worker/worker-configuration.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply sermonnotes-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply sermonnotes-db --remote",
+    "db:backup": "node scripts/db-backup.mjs",
+    "check:security": "node scripts/security-check.mjs",
     "admin:create": "node scripts/create-admin.mjs"
   },
   "dependencies": {

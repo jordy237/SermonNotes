@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { PublicUser, UserRole } from "../../shared/types";
 import type { AppContext } from "../env";
 import { registerSchema } from "../../shared/auth";
-import { DUMMY_PASSWORD_HASH, hashPassword, sha256Hex, verifyPassword } from "../lib/crypto";
+import { dummyPasswordHash, effectiveIterations, hashIterations, hashPassword, sha256Hex, verifyPassword } from "../lib/crypto";
 import { errorResponse, intVar } from "../lib/http";
 import { createSession, destroySession } from "../lib/session";
 import { loginSchema } from "../lib/validation";
@@ -29,18 +29,22 @@ authRoutes.post("/login", async (c) => {
   if (!parsed.success) return errorResponse(c, 400, "invalid_input", INVALID_CREDENTIALS);
   const { email, password } = parsed.data;
 
-  // Limitation des tentatives par couple (e-mail, IP).
+  // Limitation des tentatives : par couple (e-mail, IP), et par compte toutes IP confondues
+  // (contre un essai de mots de passe réparti sur de nombreuses adresses IP).
   const ip = c.req.header("cf-connecting-ip") ?? "local";
   const keyHash = await sha256Hex(`${email}|${ip}`);
+  const accountKey = await sha256Hex(`account|${email}`);
   const windowMinutes = intVar(env.LOGIN_WINDOW_MINUTES, 15);
   const maxAttempts = intVar(env.LOGIN_MAX_ATTEMPTS, 5);
+  const maxAccountAttempts = intVar(env.LOGIN_ACCOUNT_MAX_ATTEMPTS, 20);
   const since = new Date(Date.now() - windowMinutes * 60_000).toISOString();
-  const recent = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM login_attempts WHERE key_hash = ? AND success = 0 AND created_at > ?",
-  )
-    .bind(keyHash, since)
-    .first<{ n: number }>();
-  if ((recent?.n ?? 0) >= maxAttempts) {
+  const [perIp, perAccount] = await env.DB.batch<{ n: number }>([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE key_hash = ? AND success = 0 AND created_at > ?").bind(keyHash, since),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE key_hash = ? AND success = 0 AND created_at > ?").bind(accountKey, since),
+    // Ménage : l'historique des tentatives n'est utile que quelques heures.
+    env.DB.prepare("DELETE FROM login_attempts WHERE created_at < ?").bind(new Date(Date.now() - 2 * 86_400_000).toISOString()),
+  ]);
+  if ((perIp?.results[0]?.n ?? 0) >= maxAttempts || (perAccount?.results[0]?.n ?? 0) >= maxAccountAttempts) {
     c.header("Retry-After", String(windowMinutes * 60));
     return errorResponse(
       c,
@@ -57,12 +61,14 @@ authRoutes.post("/login", async (c) => {
     .first<UserRow>();
 
   // Toujours calculer un hachage, même si le compte n'existe pas (pas d'énumération par le temps de réponse).
-  const ok = await verifyPassword(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
+  const iterations = effectiveIterations(intVar(env.PBKDF2_ITERATIONS, 100_000));
+  const ok = await verifyPassword(password, user?.password_hash ?? dummyPasswordHash(iterations));
   const credentialsOk = Boolean(user && user.password_hash && ok);
 
-  await env.DB.prepare("INSERT INTO login_attempts (key_hash, success) VALUES (?, ?)")
-    .bind(keyHash, credentialsOk ? 1 : 0)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO login_attempts (key_hash, success) VALUES (?, ?)").bind(keyHash, credentialsOk ? 1 : 0),
+    env.DB.prepare("INSERT INTO login_attempts (key_hash, success) VALUES (?, ?)").bind(accountKey, credentialsOk ? 1 : 0),
+  ]);
 
   if (!credentialsOk || !user) return errorResponse(c, 401, "invalid_credentials", INVALID_CREDENTIALS);
   // Ces messages ne sont donnés qu'après un mot de passe correct : ils ne révèlent rien à un tiers.
@@ -74,6 +80,12 @@ authRoutes.post("/login", async (c) => {
   }
 
   await createSession(c, user.id);
+  // Coût du hachage modifié (PBKDF2_ITERATIONS) : le mot de passe est réenregistré au nouveau
+  // coût, maintenant qu'il est connu. Permet d'ajuster la sécurité ou le temps de calcul.
+  if (user.password_hash && hashIterations(user.password_hash) !== iterations) {
+    const rehashed = await hashPassword(password, iterations);
+    await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(rehashed, user.id).run();
+  }
   const publicUser: PublicUser = {
     id: user.id,
     email: user.email,

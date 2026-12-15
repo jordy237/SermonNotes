@@ -3,7 +3,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { PublicUser, UserRole } from "../../shared/types";
 import type { AppContext, Env } from "../env";
 import { randomToken, sha256Hex } from "./crypto";
-import { intVar, nowIso } from "./http";
+import { HttpError, intVar, nowIso } from "./http";
 
 /** Préfixe __Host- : cookie lié à l'origine exacte, Secure, Path=/ et sans Domain (plus strict). */
 export const SESSION_COOKIE_SECURE = "__Host-sn_session";
@@ -26,8 +26,20 @@ export function sessionExpiry(env: Env, from = Date.now()): Date {
   return new Date(from + intVar(env.SESSION_TTL_HOURS, 168) * 3600_000);
 }
 
+/** En production, le poivre des sessions est obligatoire (secret `SESSION_PEPPER`). */
+export function assertSessionConfig(env: Env): void {
+  if (!isDev(env) && (env.SESSION_PEPPER ?? "").length < 32) {
+    throw new HttpError(
+      503,
+      "server_misconfigured",
+      "Configuration du serveur incomplète : le secret SESSION_PEPPER (32 caractères minimum) n'est pas défini.",
+    );
+  }
+}
+
 export async function createSession(c: Context<AppContext>, userId: string): Promise<void> {
   const env = c.env;
+  assertSessionConfig(env);
   const token = randomToken(32);
   const id = await sessionIdFromToken(token, env);
   const expires = sessionExpiry(env);

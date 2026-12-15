@@ -1,0 +1,31 @@
+# Vérifications automatiques à chaque envoi sur GitHub (gratuit pour un dépôt public comme privé,
+# dans la limite des minutes offertes) : types, tests, construction.
+name: Vérifications
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Vérification des types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Construction
+        run: npm run build
+      - name: Dépendances vulnérables (production)
+        run: npm audit --omit=dev --audit-level=high

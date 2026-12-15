@@ -6,3 +6,7 @@ dist/
 *.log
 .DS_Store
 worker/worker-configuration.d.ts
+
+# Sauvegardes de la base (données personnelles)
+sauvegardes/
+*.sql.bak

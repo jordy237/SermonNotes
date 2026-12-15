@@ -12,6 +12,7 @@ export interface Env {
   PBKDF2_ITERATIONS: string;
   LOGIN_MAX_ATTEMPTS: string;
   LOGIN_WINDOW_MINUTES: string;
+  LOGIN_ACCOUNT_MAX_ATTEMPTS?: string;
   MAX_FILE_MB: string;
   DAILY_NEURON_BUDGET: string;
   DEFAULT_LANGUAGE: string;

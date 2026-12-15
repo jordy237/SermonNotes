@@ -1,4 +1,5 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { AppContext } from "./env";
 import { HttpError } from "./lib/http";
 import { requireAuth, requireRole } from "./middleware/auth";
@@ -20,6 +21,12 @@ const app = new Hono<AppContext>().basePath("/api");
 
 app.use("*", securityHeaders);
 app.use("*", sameOriginGuard);
+// Taille des requêtes plafonnée avant lecture : 16 Ko pour la connexion et l'inscription
+// (publiques), 8 Mo ailleurs (un morceau d'audio fait ~1 Mo, une transcription collée ≤ 4 Mo).
+const tooLarge = (c: Context<AppContext>) =>
+  c.json({ error: { code: "payload_too_large", message: "Requête trop volumineuse." } }, 413);
+app.use("/auth/*", bodyLimit({ maxSize: 16 * 1024, onError: tooLarge }));
+app.use("*", bodyLimit({ maxSize: 8 * 1024 * 1024, onError: tooLarge }));
 
 // Public
 app.get("/health", (c) => c.json({ ok: true, app: c.env.APP_NAME }));

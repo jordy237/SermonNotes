@@ -184,18 +184,24 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - **Filtres** : pasteur, église, contexte, année, livre biblique, statut (regroupés : en préparation, transcrit, structuré, PDF prêt, échec). Les variantes d'écriture (« Église Évangélique » et « Église évangélique ») sont regroupées. Tri : pertinence, date (dans les deux sens), titre, derniers ajoutés.
 - **Interface** : vue cartes ou liste (choix mémorisé dans le navigateur), état de la recherche dans l'adresse (le retour depuis une fiche retrouve la même recherche), pagination « Afficher plus », menu d'actions au clavier, filtres repliés sur téléphone. Liens directs vers une fiche : `?vue=transcription`, `?pdf=1`.
 - Chaque utilisateur ne voit que ses enseignements ; l'administrateur peut afficher ceux de tous.
-- `wrangler d1 export` ne sait pas exporter une table virtuelle : pour une sauvegarde, exporter les autres tables ; l'index se reconstruit avec la requête de remplissage de la migration 0005.
+- D1 refuse d'exporter une base contenant une table virtuelle : `npm run db:backup` retire l'index, exporte, puis le recrée (`scripts/search-index.sql`).
 
 ## 11. Sécurité
 
-- Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
-- Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
-- CSRF : vérification de l'origine sur toute requête non GET. Anti force brute : 5 échecs / 15 min.
+- Mots de passe : PBKDF2-SHA256, 100 000 itérations (réglable par `PBKDF2_ITERATIONS` ; le mot de passe est réenregistré au nouveau coût à la connexion suivante), sel aléatoire, comparaison en temps constant, empreinte factice de même coût si le compte n'existe pas.
+- Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte (avec un « poivre » serveur, `SESSION_PEPPER`, **obligatoire en production**) est stockée ; révocation côté serveur.
+- CSRF : vérification de l'origine (et de `Sec-Fetch-Site`) sur toute requête non GET.
+- Anti force brute : 5 échecs / 15 min par adresse et IP, et 20 échecs / 15 min par compte toutes IP confondues ; historique purgé après 2 jours.
+- Taille des requêtes plafonnée avant lecture : 16 Ko pour la connexion et l'inscription, 8 Mo ailleurs.
+- En-têtes : API (`default-src 'none'`, `nosniff`, `DENY`, `no-store`) ; pages (`public/_headers`) : politique de contenu stricte (scripts du site seulement, aucun service externe), affichage dans un cadre interdit, HSTS, `Cross-Origin-Opener-Policy`.
 - Accès aux enseignements : propriétaire ou administrateur uniquement (404 sinon, sans révéler l'existence).
 - Inscription : ouverte mais validée par un administrateur (`users.approval_status`) ; champ piège contre les robots ; 5 demandes par heure et par IP ; une adresse déjà inscrite reçoit la même réponse qu'une nouvelle (pas de fuite sur les comptes existants) ; les nouveaux comptes sont créés en lecteur jusqu'à l'approbation, où le rôle est choisi.
 - Gestion des comptes : rôle relu en base à chaque requête (un changement s'applique immédiatement) ; désactivation = sessions supprimées ; impossible de retirer le dernier administrateur actif.
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
+- Recherche : la saisie est convertie en termes entre guillemets (aucune syntaxe FTS5 exploitable) ; les filtres sont validés et passés en paramètres SQL.
+- Contrôle rejouable : `npm run check:security -- <adresse>` (accès sans session, cloisonnement entre comptes, rôle lecteur, CSRF, en-têtes, cookies, limites). Intégration continue GitHub : types, tests, construction, audit des dépendances à chaque envoi.
+- Sauvegardes : Time Travel de D1 (30 jours) et `npm run db:backup` (export complet ; l'index de recherche, que l'export refuse, est retiré puis recréé).
 
 ## 12. Plan de développement
 
@@ -208,6 +214,6 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 | 5 | Éditeur deux colonnes (informations, introduction, chapitres, conclusion, transcription), sauvegarde automatique, réorganisation, références et citations vérifiées, aperçu du document | ✅ |
 | 6 | PDF (couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe), deux versions, prévisualisation, téléchargement, historique | ✅ (Google Drive : en attente de vos identifiants Google) |
 | 7 | Bibliothèque : cartes/liste, recherche plein texte, filtres, tri, actions (ouvrir, modifier, transcription, PDF, supprimer) | ✅ |
-| 8 | Tests d'intégration, revue sécurité, optimisation, déploiement documenté | À venir |
+| 8 | Audit de sécurité et corrections, contrôle de sécurité rejouable, intégration continue, sauvegardes, guide de mise en ligne | ✅ |
 
 Plus tard : sous-titres de sa propre chaîne YouTube via l'API officielle ; OAuth Zoom pour les enregistrements cloud.

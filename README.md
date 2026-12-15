@@ -17,7 +17,7 @@ Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription 
 | 5 | Éditeur deux colonnes, sauvegarde automatique, corrections vérifiées, aperçu du document | ✅ Terminée |
 | 6 | PDF : couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe ; deux versions | ✅ Terminée |
 | 7 | Bibliothèque : cartes ou liste, recherche plein texte (titres, versets, transcriptions), filtres, tri, actions | ✅ Terminée |
-| 8 | Tests, sécurité, déploiement final | À venir |
+| 8 | Sécurité (audit, contrôle rejouable), intégration continue, sauvegardes, mise en ligne | ✅ Terminée |
 
 ## Développement : deux modes
 
@@ -32,6 +32,14 @@ cp .dev.vars.example .dev.vars
 npm run db:migrate:local
 npm run admin:create -- --email vous@exemple.org --name "Votre nom"
 npm run dev
+```
+
+Autres commandes utiles :
+
+```bash
+npm test                                          # tests automatiques
+npm run check:security -- http://localhost:5173   # contrôle de sécurité (aussi contre le site en ligne)
+npm run db:backup                                 # sauvegarde de la base en ligne (--local : base locale)
 ```
 
 Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)

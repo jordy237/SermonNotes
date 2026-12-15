@@ -64,7 +64,7 @@ async function pbkdf2(password: string, salt: Uint8Array, iterations: number): P
  *   pbkdf2-sha256$<iterations>$<sel base64>$<empreinte base64>
  */
 export async function hashPassword(password: string, iterations = MAX_PBKDF2_ITERATIONS): Promise<string> {
-  const iters = Math.min(Math.max(Math.floor(iterations), 10_000), MAX_PBKDF2_ITERATIONS);
+  const iters = effectiveIterations(iterations);
   const salt = randomBytes(SALT_BYTES);
   const hash = await pbkdf2(password, salt, iters);
   return `pbkdf2-sha256$${iters}$${bytesToBase64(salt)}$${bytesToBase64(hash)}`;
@@ -87,6 +87,22 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return timingSafeEqual(actual, expected);
 }
 
-/** Empreinte factice utilisée quand l'utilisateur n'existe pas : même coût de calcul, pas d'énumération. */
-export const DUMMY_PASSWORD_HASH =
-  "pbkdf2-sha256$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+/** Nombre d'itérations enregistré dans une empreinte (null si le format est inconnu). */
+export function hashIterations(stored: string): number | null {
+  const parts = stored.split("$");
+  const n = Number(parts[1]);
+  return parts[0] === "pbkdf2-sha256" && Number.isInteger(n) ? n : null;
+}
+
+/** Itérations réellement utilisées pour un réglage donné (bornées entre 10 000 et 100 000). */
+export function effectiveIterations(configured: number): number {
+  return Math.min(Math.max(Math.floor(configured), 10_000), MAX_PBKDF2_ITERATIONS);
+}
+
+/** Empreinte factice (même coût que le réglage) quand l'utilisateur n'existe pas : pas d'énumération. */
+export function dummyPasswordHash(iterations: number): string {
+  return `pbkdf2-sha256$${effectiveIterations(iterations)}$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=`;
+}
+
+/** @deprecated conservé pour compatibilité : utilisez dummyPasswordHash(iterations). */
+export const DUMMY_PASSWORD_HASH = dummyPasswordHash(MAX_PBKDF2_ITERATIONS);

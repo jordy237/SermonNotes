@@ -62,3 +62,17 @@ describe("utilitaires", () => {
     expect(timingSafeEqual(new Uint8Array([1]), new Uint8Array([1, 2]))).toBe(false);
   });
 });
+
+import { dummyPasswordHash, effectiveIterations, hashIterations } from "../worker/lib/crypto";
+
+describe("coût du hachage réglable", () => {
+  it("borne le réglage et le lit dans une empreinte", async () => {
+    expect(effectiveIterations(5)).toBe(10_000);
+    expect(effectiveIterations(250_000)).toBe(100_000);
+    expect(hashIterations(await hashPassword("mot-de-passe-test", 20_000))).toBe(20_000);
+    expect(hashIterations("autre$format")).toBeNull();
+  });
+  it("l'empreinte factice a le même coût que le réglage", () => {
+    expect(hashIterations(dummyPasswordHash(30_000))).toBe(30_000);
+  });
+});

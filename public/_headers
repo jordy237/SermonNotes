@@ -1,0 +1,16 @@
+# En-têtes de sécurité des pages de l'application (Cloudflare Workers Static Assets).
+# Tout est servi par l'application elle-même : aucun script, police ou image d'un autre site.
+# - blob: sert à l'aperçu du PDF, à la lecture de la durée des fichiers et aux tâches audio ;
+# - 'unsafe-inline' pour les styles seulement (attributs style de React), jamais pour les scripts.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+
+# Fichiers versionnés par Vite (nom avec empreinte) : mis en cache longtemps.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

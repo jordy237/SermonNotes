@@ -10,6 +10,9 @@ export const securityHeaders: MiddlewareHandler<AppContext> = async (c, next) =>
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
   c.header("Cache-Control", "no-store");
   c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // L'API ne renvoie que du JSON : rien ne doit y être exécuté ni affiché dans un cadre.
+  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+  c.header("Cross-Origin-Resource-Policy", "same-origin");
 };
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

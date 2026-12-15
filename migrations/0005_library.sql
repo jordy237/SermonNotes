@@ -4,8 +4,8 @@
 -- modification (voir worker/services/search.ts). Les accents et majuscules sont ignorés
 -- (« priere » trouve « Prière »). Colonnes pondérées à la recherche : titre > références >
 -- thèmes > personnes > transcription.
--- Remarque : `wrangler d1 export` ne sait pas exporter les tables virtuelles ; l'index se
--- reconstruit entièrement avec la requête de remplissage ci-dessous.
+-- Remarque : D1 refuse d'exporter une base contenant une table virtuelle ; utilisez
+-- `npm run db:backup`, qui retire puis recrée l'index (scripts/search-index.sql).
 CREATE VIRTUAL TABLE sermon_search USING fts5(
   sermon_id UNINDEXED,
   title,
