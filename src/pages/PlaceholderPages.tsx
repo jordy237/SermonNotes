@@ -11,23 +11,6 @@ function PageHeader({ title, intro }: { title: string; intro?: string }) {
   );
 }
 
-function Upcoming({ text }: { text: string }) {
-  return (
-    <div className="max-w-2xl rounded-[var(--radius-card)] border border-dashed border-slate-light/60 px-6 py-8 text-slate">
-      {text}
-    </div>
-  );
-}
-
-export function LibraryPage() {
-  return (
-    <>
-      <PageHeader title={t().nav.library} />
-      <Upcoming text={t().comingSoon.library} />
-    </>
-  );
-}
-
 const LIMITS: Array<[string, string, string]> = [
   ["Workers AI", "10 000 neurones par jour", "Whisper turbo ≈ 46,6 neurones par minute d'audio : environ 3 h 30 d'audio par jour."],
   ["Workers (offre gratuite)", "10 ms de CPU par requête", "Suffisant pour l'interface et l'API ; le passage à l'offre payante est conseillé pour les traitements lourds."],

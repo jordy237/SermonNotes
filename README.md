@@ -16,7 +16,7 @@ Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription 
 | 4 | Structuration IA : chapitres, références bibliques vérifiées, introduction, conclusion | ✅ Terminée |
 | 5 | Éditeur deux colonnes, sauvegarde automatique, corrections vérifiées, aperçu du document | ✅ Terminée |
 | 6 | PDF : couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe ; deux versions | ✅ Terminée |
-| 7 | Bibliothèque, recherche, filtres | À venir |
+| 7 | Bibliothèque : cartes ou liste, recherche plein texte (titres, versets, transcriptions), filtres, tri, actions | ✅ Terminée |
 | 8 | Tests, sécurité, déploiement final | À venir |
 
 ## Développement : deux modes
@@ -86,6 +86,8 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | PUT | `/api/sermons/:id/chapters/order` | éditeur | Réorganise les chapitres |
 | POST / PATCH / DELETE | `/api/sermons/:id/references[/:refId]` | éditeur | Références bibliques (livre et chapitre vérifiés, mots prononcés vérifiés) |
 | POST | `/api/sermons/:id/pdfs` | éditeur | Enregistre un téléchargement de PDF (historique ; le fichier n'est pas stocké) |
+| GET | `/api/library` | connecté | Bibliothèque : `q`, `scope` (all, title, refs, body), `preacher`, `church`, `context`, `year`, `book`, `status`, `sort`, `offset`, `limit` ; `all=1` pour l'administrateur |
+| GET | `/api/library/facets` | connecté | Valeurs proposées dans les filtres, avec leur nombre |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
 

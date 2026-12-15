@@ -10,6 +10,9 @@ import { sermonRoutes } from "./routes/sermons";
 import { transcriptionRoutes } from "./routes/transcription";
 import { analysisRoutes } from "./routes/analysis";
 import { editorRoutes } from "./routes/editor";
+import { libraryRoutes } from "./routes/library";
+import { reindexSermon } from "./services/search";
+import { shouldReindex } from "../shared/library";
 import type { AppConfig } from "../shared/types";
 import { intVar } from "./lib/http";
 
@@ -29,17 +32,32 @@ app.use("/admin/*", requireAuth, requireRole("admin"));
 app.route("/admin", adminRoutes);
 app.use("/sermons/*", requireAuth);
 app.use("/sermons", requireAuth);
+// Index de recherche : remis à jour après chaque modification réussie d'un enseignement.
+app.use("/sermons/*", async (c, next) => {
+  await next();
+  const id = c.res.ok ? shouldReindex(c.req.method, c.req.path) : null;
+  if (id) await reindexSermon(c.env.DB, id);
+});
+app.use("/sermons", async (c, next) => {
+  await next();
+  if (c.req.method === "POST" && c.res.status === 201) {
+    const body = (await c.res.clone().json().catch(() => null)) as { id?: string } | null;
+    if (body?.id) await reindexSermon(c.env.DB, body.id);
+  }
+});
 app.route("/sermons", transcriptionRoutes);
 app.route("/sermons", analysisRoutes);
 app.route("/sermons", editorRoutes);
 app.route("/sermons", sermonRoutes);
+app.use("/library/*", requireAuth);
+app.use("/library", requireAuth);
+app.route("/library", libraryRoutes);
 app.get("/config", requireAuth, (c) =>
   c.json<AppConfig>({
     maxFileMb: intVar(c.env.MAX_FILE_MB, 4096),
     defaultLanguage: c.env.DEFAULT_LANGUAGE || "fr",
   }),
 );
-// Phases suivantes : /chapters, /analysis, /usage…
 
 app.notFound((c) => c.json({ error: { code: "not_found", message: "Ressource introuvable." } }, 404));
 

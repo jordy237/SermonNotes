@@ -1,3 +1,4 @@
+import { SermonDateBlock } from "../components/library/SermonDateBlock";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { AudioLines, Plus } from "lucide-react";
@@ -8,7 +9,7 @@ import { JobStatusBadge, SermonStatusBadge } from "../components/ui/StatusBadge"
 import { Spinner } from "../components/ui/Spinner";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { formatDuration, formatNumber, formatSermonDate, todayLong } from "../lib/format";
+import { formatDuration, formatNumber, todayLong } from "../lib/format";
 import { t } from "../i18n";
 
 const POLL_MS = 15_000;
@@ -187,23 +188,6 @@ function RecentSermons({ sermons }: { sermons: SermonSummary[] }) {
         </ul>
       )}
     </section>
-  );
-}
-
-/** Date de l'enseignement présentée comme une cote de bibliothèque. */
-function SermonDateBlock({ date }: { date: string }) {
-  const full = formatSermonDate(date);
-  const [y, m, d] = date.split("-").map(Number);
-  const short = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).toLocaleDateString("fr-FR", {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  return (
-    <div className="text-center" title={full}>
-      <p className="font-serif text-[26px] leading-none text-night-900">{d}</p>
-      <p className="mt-1 whitespace-nowrap text-[11px] text-slate">{short}</p>
-    </div>
   );
 }
 

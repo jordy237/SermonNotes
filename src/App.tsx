@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router";
 import { AppLayout } from "./components/layout/AppLayout";
+import { LibraryPage } from "./pages/LibraryPage";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { AuthProvider } from "./lib/auth";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -7,7 +8,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { UsersPage } from "./pages/UsersPage";
 import { NewSermonPage } from "./pages/NewSermonPage";
-import { LibraryPage, NotFoundPage, SettingsPage } from "./pages/PlaceholderPages";
+import { NotFoundPage, SettingsPage } from "./pages/PlaceholderPages";
 import { SermonPage } from "./pages/SermonPage";
 import { EditorPage } from "./pages/editor/EditorPage";
 

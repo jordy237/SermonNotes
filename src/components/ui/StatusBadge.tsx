@@ -35,7 +35,7 @@ const JOB_TONE: Record<JobStatus, Tone> = {
 
 function Badge({ tone, label, pulse }: { tone: Tone; label: string; pulse?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>
       <span
         aria-hidden="true"
         className={`h-1.5 w-1.5 rounded-full bg-current ${pulse ? "animate-pulse" : "opacity-70"}`}

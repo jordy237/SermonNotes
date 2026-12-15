@@ -223,3 +223,38 @@ export interface AnalysisState {
   provider: { id: string; model: string };
   structure: SermonStructure | null;
 }
+
+// ---- Bibliothèque (phase 7) ----
+
+export interface LibraryItem extends SermonSummary {
+  mainBibleReference: string | null;
+  mainTheme: string | null;
+  chapterCount: number;
+  hasTranscript: boolean;
+  /** Extrait de l'endroit où la recherche a trouvé les mots (marqueurs \u0002…\u0003). */
+  snippet: string | null;
+  /** Nom du propriétaire, seulement quand l'administrateur affiche tous les utilisateurs. */
+  ownerName: string | null;
+}
+
+export interface LibraryResult {
+  items: LibraryItem[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+export interface LibraryFacets {
+  total: number;
+  preachers: FacetValue[];
+  churches: FacetValue[];
+  contexts: FacetValue[];
+  years: FacetValue[];
+  books: FacetValue[];
+  statuses: FacetValue[];
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, CheckCircle2, ExternalLink, FileDown, Pencil, Trash2 } from "lucide-react";
 import { LANGUAGES } from "../../shared/sermon";
 import type { AnalysisState, SermonDetail, TranscriptSegmentDto } from "../../shared/types";
@@ -33,7 +33,11 @@ export function SermonPage() {
   const [sermon, setSermon] = useState<SermonDetail | null>(null);
   const [segments, setSegments] = useState<TranscriptSegmentDto[] | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisState | null>(null);
-  const [tab, setTab] = useState<"structure" | "transcript">("structure");
+  // Liens depuis la bibliothèque : ?vue=transcription ouvre l'onglet, ?pdf=1 la fenêtre PDF.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useState<"structure" | "transcript">(
+    searchParams.get("vue") === "transcription" ? "transcript" : "structure",
+  );
   const [pdfOpen, setPdfOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -57,12 +61,24 @@ export function SermonPage() {
     void load();
   }, [load]);
 
+  const wantsPdf = searchParams.get("pdf") === "1";
+  useEffect(() => {
+    if (!wantsPdf || !sermon || !analysis) return;
+    if (analysis.structure) setPdfOpen(true);
+    setSearchParams((p) => {
+      const n = new URLSearchParams(p);
+      n.delete("pdf");
+      return n;
+    }, { replace: true, state: location.state });
+  }, [wantsPdf, sermon, analysis, setSearchParams, location.state]);
+
   async function onDelete() {
     setDeleting(true);
     try {
       await api(`/sermons/${encodeURIComponent(id)}`, { method: "DELETE" });
       forgetSelectedFile(id);
-      navigate("/", { replace: true });
+      const back = (location.state as { back?: string } | null)?.back;
+      navigate(typeof back === "string" && back.startsWith("/bibliotheque") ? back : "/", { replace: true });
     } catch (e) {
       setError(e instanceof ApiRequestError ? e.message : "La suppression a échoué.");
       setDeleting(false);
@@ -318,10 +334,13 @@ export function SermonPage() {
   );
 }
 
+/** Retour vers la bibliothèque (avec la recherche en cours) si l'on vient de là. */
 function BackLink() {
+  const back = (useLocation().state as { back?: string } | null)?.back;
+  const toLibrary = typeof back === "string" && back.startsWith("/bibliotheque");
   return (
-    <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate hover:text-night-900">
-      <ArrowLeft size={15} aria-hidden="true" /> Tableau de bord
+    <Link to={toLibrary ? back : "/"} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate hover:text-night-900">
+      <ArrowLeft size={15} aria-hidden="true" /> {toLibrary ? "Bibliothèque" : "Tableau de bord"}
     </Link>
   );
 }

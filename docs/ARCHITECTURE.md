@@ -176,7 +176,17 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Deux versions : étude structurée ; étude + transcription intégrale en annexe (sans résumé, avec minutage).
 - Prévisualisation du vrai PDF dans une fenêtre, puis téléchargement (« 2026-12-13 Titre.pdf ») ; chaque téléchargement est enregistré dans `pdf_documents` (compteur du tableau de bord, statut « PDF prêt »).
 
-## 10. Sécurité
+## 10. Bibliothèque (phase 7)
+
+- **Recherche plein texte** : table FTS5 `sermon_search` (migration 0005, prise en charge par D1), une ligne par enseignement : titre, personnes (pasteur, église, contexte), thèmes (introduction, chapitres, notes), références bibliques, transcription complète (corrections comprises). Accents et majuscules ignorés (« priere » trouve « Prière »). Classement par pertinence (le titre et les références pèsent plus que la transcription) et extrait surligné de l'endroit trouvé.
+- La saisie n'est jamais passée telle quelle au moteur : chaque mot devient un terme entre guillemets (`shared/library.ts`), ce qui neutralise la syntaxe de recherche. Mots cherchés par préfixe (« prière » trouve « prières »), nombres exactement (« 15 » ne trouve pas « 150 »).
+- **Mise à jour de l'index** : un intermédiaire reconstruit la ligne après chaque modification réussie (création, édition, fin de transcription, fin d'analyse, suppression), en une requête exécutée par D1 (aucun texte ne passe par le Worker). Les étapes fréquentes (chaque passage de 30 s, chaque bloc analysé) ne déclenchent rien.
+- **Filtres** : pasteur, église, contexte, année, livre biblique, statut (regroupés : en préparation, transcrit, structuré, PDF prêt, échec). Les variantes d'écriture (« Église Évangélique » et « Église évangélique ») sont regroupées. Tri : pertinence, date (dans les deux sens), titre, derniers ajoutés.
+- **Interface** : vue cartes ou liste (choix mémorisé dans le navigateur), état de la recherche dans l'adresse (le retour depuis une fiche retrouve la même recherche), pagination « Afficher plus », menu d'actions au clavier, filtres repliés sur téléphone. Liens directs vers une fiche : `?vue=transcription`, `?pdf=1`.
+- Chaque utilisateur ne voit que ses enseignements ; l'administrateur peut afficher ceux de tous.
+- `wrangler d1 export` ne sait pas exporter une table virtuelle : pour une sauvegarde, exporter les autres tables ; l'index se reconstruit avec la requête de remplissage de la migration 0005.
+
+## 11. Sécurité
 
 - Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
@@ -187,7 +197,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 
-## 11. Plan de développement
+## 12. Plan de développement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
@@ -197,7 +207,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 | 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques détectées et vérifiées, introduction, conclusion, vue Structure | ✅ |
 | 5 | Éditeur deux colonnes (informations, introduction, chapitres, conclusion, transcription), sauvegarde automatique, réorganisation, références et citations vérifiées, aperçu du document | ✅ |
 | 6 | PDF (couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe), deux versions, prévisualisation, téléchargement, historique | ✅ (Google Drive : en attente de vos identifiants Google) |
-| 7 | Bibliothèque : cartes/liste, recherche, filtres, tri | À venir |
+| 7 | Bibliothèque : cartes/liste, recherche plein texte, filtres, tri, actions (ouvrir, modifier, transcription, PDF, supprimer) | ✅ |
 | 8 | Tests d'intégration, revue sécurité, optimisation, déploiement documenté | À venir |
 
 Plus tard : sous-titres de sa propre chaîne YouTube via l'API officielle ; OAuth Zoom pour les enregistrements cloud.
