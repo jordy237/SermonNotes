@@ -110,6 +110,8 @@ export interface TranscriptSegmentDto {
   text: string;
   edited: boolean;
   original: string;
+  /** Raisons de vérifier ce passage à l'écoute (vide si rien à signaler). */
+  review: import("./whisper-quality").ReviewReason[];
 }
 
 export interface AppConfig {

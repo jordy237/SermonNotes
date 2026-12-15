@@ -94,6 +94,7 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | PUT | `/api/sermons/:id/chapters/order` | éditeur | Réorganise les chapitres |
 | POST / PATCH / DELETE | `/api/sermons/:id/references[/:refId]` | éditeur | Références bibliques (livre et chapitre vérifiés, mots prononcés vérifiés) |
 | POST | `/api/sermons/:id/pdfs` | éditeur | Enregistre un téléchargement de PDF (historique ; le fichier n'est pas stocké) |
+| POST | `/api/sermons/:id/transcription/reset` | éditeur | Refaire la transcription (supprime transcription et structure, garde l'enseignement) |
 | GET | `/api/library` | connecté | Bibliothèque : `q`, `scope` (all, title, refs, body), `preacher`, `church`, `context`, `year`, `book`, `status`, `sort`, `offset`, `limit` ; `all=1` pour l'administrateur |
 | GET | `/api/library/facets` | connecté | Valeurs proposées dans les filtres, avec leur nombre |
 

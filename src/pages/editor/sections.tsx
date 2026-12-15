@@ -1,4 +1,5 @@
 // Sections de l'éditeur : informations, introduction, conclusion, transcription.
+import { REVIEW_REASONS } from "../../../shared/whisper-quality";
 import { useMemo, useState, type ReactNode } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import { EVENT_CONTEXTS, LANGUAGES } from "../../../shared/sermon";
@@ -214,7 +215,7 @@ function SegmentEditor({ sermonId, seg, onSaved }: { sermonId: string; seg: Tran
   const [text, setText] = useState(seg.text);
   const { status, queue, flush } = useAutosave<{ text: string | null }>(async (patch) => {
     const r = await api<{ text: string; edited: boolean; original: string }>(`/sermons/${sermonId}/transcript/segments/${seg.index}`, { method: "PATCH", json: patch });
-    onSaved({ ...seg, text: r.text, edited: r.edited, original: r.original });
+    onSaved({ ...seg, text: r.text, edited: r.edited, original: r.original, review: [] });
   }, 1200);
   return (
     <li className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-t border-mist py-3 first:border-t-0">
@@ -232,6 +233,11 @@ function SegmentEditor({ sermonId, seg, onSaved }: { sermonId: string; seg: Tran
           className="font-serif text-[16px]"
         />
         <div className="mt-1 flex min-h-5 flex-wrap items-center gap-3 text-xs">
+          {seg.review.length > 0 && (
+            <span className="rounded-full bg-warning-soft px-2 py-0.5 font-medium text-warning" title={seg.review.map((r) => REVIEW_REASONS[r]).join(" ; ")}>
+              À vérifier à l'écoute
+            </span>
+          )}
           {seg.edited && <span className="rounded-full bg-gold-soft px-2 py-0.5 font-medium text-[#7d6234]">Corrigé</span>}
           {seg.edited && (
             <button

@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { createSermonSchema } from "../../shared/sermon";
 import { parseTranscript } from "../../shared/transcript-import";
+import { parseReview } from "../../shared/whisper-quality";
 import type {
   CreateSermonResponse,
   RecordingInfo,
@@ -229,12 +230,12 @@ sermonRoutes.get("/:id", async (c) => {
 sermonRoutes.get("/:id/transcript", async (c) => {
   const s = await loadOwnedSermon(c, c.req.param("id"));
   const { results } = await c.env.DB.prepare(
-    `SELECT segment_index, start_time, end_time, COALESCE(edited_text, text) AS text, edited_text IS NOT NULL AS edited, text AS original
+    `SELECT segment_index, start_time, end_time, COALESCE(edited_text, text) AS text, edited_text IS NOT NULL AS edited, text AS original, review
        FROM transcript_segments
       WHERE sermon_id = ? AND status = 'done' AND COALESCE(edited_text, text, '') <> '' ORDER BY start_time`,
   )
     .bind(s.id)
-    .all<{ segment_index: number; start_time: number; end_time: number; text: string; edited: number; original: string | null }>();
+    .all<{ segment_index: number; start_time: number; end_time: number; text: string; edited: number; original: string | null; review: string | null }>();
   const segments: TranscriptSegmentDto[] = results.map((r) => ({
     index: r.segment_index,
     start: r.start_time,
@@ -242,6 +243,7 @@ sermonRoutes.get("/:id/transcript", async (c) => {
     text: r.text,
     edited: r.edited === 1,
     original: r.original ?? "",
+    review: parseReview(r.review),
   }));
   return c.json({ segments });
 });

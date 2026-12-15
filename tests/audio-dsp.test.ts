@@ -17,6 +17,23 @@ describe("traitement audio", () => {
     expect(resample(tone(1, 44_100), 44_100).length).toBe(16_000);
   });
 
+  it("garde la voix intacte et supprime les aigus au lieu de les replier", () => {
+    const core = (x: Float32Array) => x.subarray(1000, x.length - 1000); // hors bords
+    const amp = (x: Float32Array) => rms(core(x)) * Math.SQRT2;
+    // 3 kHz (cœur des consonnes) : amplitude conservée à 1 % près.
+    expect(amp(resample(tone(1, 48_000, 3000, 0.5), 48_000))).toBeCloseTo(0.5, 2);
+    expect(amp(resample(tone(1, 44_100, 3000, 0.5), 44_100))).toBeCloseTo(0.5, 2);
+    // 12 kHz (sifflantes) : ne doit pas réapparaître à 4 kHz après conversion (repliement).
+    expect(amp(resample(tone(1, 48_000, 12_000, 0.5), 48_000))).toBeLessThan(0.005);
+    expect(amp(resample(tone(1, 44_100, 10_000, 0.5), 44_100))).toBeLessThan(0.005);
+  });
+
+  it("rééchantillonne assez vite pour un morceau de 30 s", () => {
+    const t0 = performance.now();
+    resample(tone(30, 48_000, 440), 48_000);
+    expect(performance.now() - t0).toBeLessThan(1500);
+  });
+
   it("détecte un passage silencieux", () => {
     expect(isSilent(new Float32Array(16_000 * 5))).toBe(true);
     expect(isSilent(tone(5, 16_000, 220, 0.01))).toBe(false);

@@ -136,6 +136,15 @@ login_attempts   usage_counters
 
 Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne hors ligne) ; `npm run dev:ai` utilise le vrai Whisper (nécessite `npx wrangler login`).
 
+### Fidélité de la transcription
+
+- **Audio** : rééchantillonnage à 16 kHz par sinus cardinal fenêtré (Blackman) dans le navigateur ; les aigus au-delà de 7,2 kHz sont supprimés au lieu d'être repliés sur la voix (l'ancien filtre en laissait passer un tiers à la moitié, ce qui dégradait les « s », « ch », « f »).
+- **Contexte donné à Whisper** : la fin du passage précédent (continuité, noms propres déjà entendus) ; au premier passage, le titre et le verset sous forme de phrase. Plus de liste de mots, que Whisper peut recopier.
+- **Paramètres** : langue imposée, `vad_filter`, `hallucination_silence_threshold: 2` (pas de phrases « entendues » dans les silences), `condition_on_previous_text: false`, `beam_size` 5.
+- **Contrôles** (`transcribeWithChecks`) : boucle de répétition (≥ 4 mots répétés 3 fois), contexte recopié, indices de confiance du modèle s'ils sont fournis (probabilité moyenne, taux de compression, décodage refait à température > 0). Un passage douteux est retranscrit une fois sans contexte avec une recherche plus large ; le texte n'est jamais réécrit. Ce qui reste douteux est marqué « à vérifier » (`transcript_segments.review`, migration 0006).
+- **Vérification** : sur la fiche, chaque passage s'écoute dans le fichier d'origine (choisi sur l'ordinateur, vérifié par son empreinte, jamais envoyé) ; correction sur place ou « C'est fidèle ». Une correction ou une validation retire la marque.
+- **Refaire la transcription** : `POST /api/sermons/:id/transcription/reset` supprime la transcription et ce qui en découle (structure, chapitres, références) et remet l'enseignement en attente du même fichier.
+
 ## 7. Structuration (phase 4) en détail
 
 **Modèle par défaut** : `@cf/mistralai/mistral-small-3.1-24b-instruct` sur Workers AI (éditeur français, très bon en français, 31 876 neurones par million de jetons en entrée et 50 488 en sortie). Alternative : `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (mode JSON natif, sortie environ quatre fois plus chère). Le fournisseur est interchangeable (`LLM_PROVIDER` : `workers-ai`, `openai-compatible` pour Ollama auto-hébergé, Mistral, Groq…, ou `mock`).

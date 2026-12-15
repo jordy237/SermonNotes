@@ -43,7 +43,7 @@ describe("modèle du document", () => {
   });
 
   it("ajoute l'annexe seulement si demandée", () => {
-    const seg = [{ index: 0, start: 0, end: 30, text: "Bonjour", edited: false, original: "Bonjour" }];
+    const seg = [{ index: 0, start: 0, end: 30, text: "Bonjour", edited: false, original: "Bonjour", review: [] }];
     expect(buildDocument(sermon, structure, seg, { includeTranscript: false }).transcript).toBeNull();
     const d = buildDocument(sermon, structure, seg, { includeTranscript: true });
     expect(d.transcript).toEqual([{ time: "0:00", text: "Bonjour" }]);

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   assembleFullText,
-  buildInitialPrompt,
   cleanWhisperText,
   estimateNeurons,
   estimateSegmentCount,
@@ -45,16 +44,6 @@ describe("nettoyage du texte Whisper", () => {
 describe("assemblage", () => {
   it("assemble dans l'ordre et ignore les passages vides", () => {
     expect(assembleFullText([{ text: "Bonjour." }, { text: "" }, { text: null }, { text: " Amen. " }])).toBe("Bonjour. Amen.");
-  });
-});
-
-describe("prompt initial", () => {
-  it("contient le titre et le verset, et reste court", () => {
-    const p = buildInitialPrompt({ title: "Demeurer en Christ", mainBibleReference: "Jean 15:5", language: "fr" });
-    expect(p).toContain("Demeurer en Christ");
-    expect(p).toContain("Jean 15:5");
-    expect(p.length).toBeLessThanOrEqual(400);
-    expect(buildInitialPrompt({ title: "Grace", mainBibleReference: null, language: "en" })).toBe("Grace");
   });
 });
 

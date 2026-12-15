@@ -31,7 +31,10 @@ function localTime(iso: string): string {
 export function TranscriptionPanel({ sermon, onStarted, onCompleted }: Props) {
   const rec = sermon.recording!;
   const [state, setState] = useState<TranscriptionState | null>(null);
-  const [file, setFile] = useState<File | null>(() => getSelectedFile(sermon.id) ?? null);
+  const [pickedFile, setFile] = useState<File | null>(() => getSelectedFile(sermon.id) ?? null);
+  // Le fichier a pu être choisi ailleurs sur la fiche (écoute de la transcription) : on relit la
+  // mémoire de l'onglet à chaque affichage plutôt que de garder « aucun fichier ».
+  const file = pickedFile ?? getSelectedFile(sermon.id) ?? null;
   const [fileError, setFileError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);

@@ -23,10 +23,14 @@ export const sermonPatchSchema = sermonMetadataSchema
   .extend({ personalNotes: optionalText(10_000) })
   .refine((v) => Object.keys(v).length > 0, "Rien à modifier.");
 
-export const segmentPatchSchema = z.object({
-  /** null : revenir au texte d'origine. */
-  text: z.string().trim().max(5_000, "Passage trop long.").nullable(),
-});
+export const segmentPatchSchema = z
+  .object({
+    /** null : revenir au texte d'origine. */
+    text: z.string().trim().max(5_000, "Passage trop long.").nullable().optional(),
+    /** true : passage vérifié à l'écoute, sans changement (retire le signalement « à vérifier »). */
+    verified: z.literal(true).optional(),
+  })
+  .refine((v) => v.text !== undefined || v.verified, { message: "Rien à enregistrer." });
 
 export const analysisPatchSchema = z
   .object({

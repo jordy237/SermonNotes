@@ -104,10 +104,15 @@ editorRoutes.patch("/:id/transcript/segments/:index", requireRole("editor"), asy
   const { text } = await body(c, segmentPatchSchema);
   const db = c.env.DB;
   const seg = await db
-    .prepare("SELECT text FROM transcript_segments WHERE sermon_id = ? AND segment_index = ? AND status = 'done'")
+    .prepare("SELECT text, edited_text FROM transcript_segments WHERE sermon_id = ? AND segment_index = ? AND status = 'done'")
     .bind(s.id, index)
-    .first<{ text: string | null }>();
+    .first<{ text: string | null; edited_text: string | null }>();
   if (!seg) return errorResponse(c, 404, "not_found", "Passage introuvable.");
+  // Toute correction, ou une validation explicite, retire le signalement « à vérifier ».
+  await db.prepare("UPDATE transcript_segments SET review = NULL WHERE sermon_id = ? AND segment_index = ?").bind(s.id, index).run();
+  if (text === undefined) {
+    return c.json({ index, text: seg.edited_text ?? seg.text, edited: seg.edited_text !== null, original: seg.text, review: [] });
+  }
   // Le texte d'origine (Whisper ou import) est toujours conservé ; seule la correction change.
   const edited = text === null || text === (seg.text ?? "").trim() ? null : text;
   await db
@@ -123,7 +128,7 @@ editorRoutes.patch("/:id/transcript/segments/:index", requireRole("editor"), asy
     .prepare("UPDATE transcripts SET full_text = ?, is_edited = ?, updated_at = ? WHERE sermon_id = ?")
     .bind(assembleFullText(segments), (anyEdited?.n ?? 0) > 0 ? 1 : 0, nowIso(), s.id)
     .run();
-  return c.json({ index, text: edited ?? seg.text, edited: edited !== null, original: seg.text });
+  return c.json({ index, text: edited ?? seg.text, edited: edited !== null, original: seg.text, review: [] });
 });
 
 // ── Introduction et conclusion ──────────────────────────────────────────────────────────

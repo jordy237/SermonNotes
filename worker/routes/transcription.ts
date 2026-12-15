@@ -8,8 +8,8 @@ import { errorResponse, intVar, nowIso, utcDay } from "../lib/http";
 import { requireRole } from "../middleware/auth";
 import {
   assembleFullText,
-  buildInitialPrompt,
-  cleanWhisperText,
+  transcribeWithChecks,
+  type WhisperResult,
   estimateNeurons,
   estimateSegmentCount,
   findGaps,
@@ -19,6 +19,7 @@ import {
   WHISPER_MODEL,
 } from "../services/transcription";
 import { loadOwnedSermon, type SermonRow } from "./sermons";
+import { contextPrompt, type ReviewReason } from "../../shared/whisper-quality";
 
 export const transcriptionRoutes = new Hono<AppContext>();
 
@@ -219,21 +220,40 @@ transcriptionRoutes.post("/:id/transcription/segments/:index", requireRole("edit
 
   let text: string;
   let vtt: string | null = null;
+  const review: ReviewReason[] = [];
+  let calls = 0;
   try {
     if (isMock(c)) {
       const mm = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
       text = `[Transcription simulée du passage ${index + 1}, de ${mm(start)} à ${mm(end)}.]`;
     } else {
-      const result = (await c.env.AI!.run(WHISPER_MODEL as Parameters<Ai["run"]>[0], {
-        audio,
-        task: "transcribe",
-        language: s.language,
-        vad_filter: true,
-        condition_on_previous_text: false,
-        initial_prompt: buildInitialPrompt({ title: s.title, mainBibleReference: s.main_bible_reference, language: s.language }),
-      } as never)) as { text?: string; vtt?: string };
-      text = cleanWhisperText(result.text);
-      vtt = result.vtt ?? null;
+      // Contexte : la fin du passage transcrit juste avant celui-ci (continuité, noms propres).
+      const previous = await db
+        .prepare(
+          `SELECT COALESCE(edited_text, text) AS t FROM transcript_segments
+            WHERE sermon_id = ? AND status = 'done' AND end_time <= ? + 0.5 AND COALESCE(edited_text, text, '') <> ''
+            ORDER BY end_time DESC LIMIT 1`,
+        )
+        .bind(s.id, start)
+        .first<{ t: string }>();
+      const prompt = contextPrompt({ previousText: previous?.t ?? null, title: s.title, mainBibleReference: s.main_bible_reference });
+
+      const out = await transcribeWithChecks(async (params) => {
+        calls++;
+        return (await c.env.AI!.run(WHISPER_MODEL as Parameters<Ai["run"]>[0], {
+          audio,
+          task: "transcribe",
+          language: s.language,
+          vad_filter: true,
+          condition_on_previous_text: false,
+          // Ignore les silences de plus de 2 s au lieu d'y « entendre » des phrases.
+          hallucination_silence_threshold: 2,
+          ...params,
+        } as never)) as WhisperResult;
+      }, prompt);
+      text = out.text;
+      vtt = out.vtt;
+      review.push(...out.review);
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -254,9 +274,39 @@ transcriptionRoutes.post("/:id/transcription/segments/:index", requireRole("edit
   await db.batch([
     upsert("done", text, vtt, null),
     progressUpdate(),
-    ...(isMock(c) ? [] : [counter("ai_neurons", cost), counter("audio_seconds", end - start)]),
+    ...(isMock(c) ? [] : [counter("ai_neurons", cost * Math.max(1, calls)), counter("audio_seconds", end - start)]),
+    db.prepare("UPDATE transcript_segments SET review = ? WHERE sermon_id = ? AND segment_index = ?")
+      .bind(review.length ? review.join(",") : null, s.id, index),
   ]);
   return c.json<SegmentResult>({ index, start, end, text, skipped: false });
+});
+
+// ── Refaire la transcription (après une amélioration, ou si le résultat ne convient pas) ──
+// Supprime la transcription et ce qui en découle (structure, chapitres, références), puis
+// remet l'enseignement en attente : l'utilisateur relance avec le même fichier (empreinte).
+transcriptionRoutes.post("/:id/transcription/reset", requireRole("editor"), async (c) => {
+  const s = await loadOwnedSermon(c, c.req.param("id"));
+  if (!["transcribed", "structured", "ready", "failed"].includes(s.status)) {
+    return errorResponse(c, 409, "invalid_state", "La transcription ne peut pas être refaite pendant un traitement en cours.");
+  }
+  const rec = await fileRecording(c, s.id);
+  if (!rec) {
+    return errorResponse(c, 409, "no_recording", "Cet enseignement vient d'une transcription importée : il n'y a pas d'enregistrement à retranscrire.");
+  }
+  const db = c.env.DB;
+  const now = nowIso();
+  await db.batch([
+    db.prepare("DELETE FROM bible_references WHERE sermon_id = ?").bind(s.id),
+    db.prepare("DELETE FROM chapters WHERE sermon_id = ?").bind(s.id),
+    db.prepare("DELETE FROM analysis_blocks WHERE sermon_id = ?").bind(s.id),
+    db.prepare("DELETE FROM sermon_analyses WHERE sermon_id = ?").bind(s.id),
+    db.prepare("DELETE FROM transcript_segments WHERE sermon_id = ?").bind(s.id),
+    db.prepare("DELETE FROM transcripts WHERE sermon_id = ?").bind(s.id),
+    db.prepare("UPDATE jobs SET status = 'cancelled', updated_at = ? WHERE sermon_id = ? AND status NOT IN ('completed', 'cancelled')").bind(now, s.id),
+    db.prepare("UPDATE recordings SET status = 'selected', updated_at = ? WHERE id = ?").bind(now, rec.id),
+    db.prepare("UPDATE sermons SET status = 'uploaded', updated_at = ? WHERE id = ?").bind(now, s.id),
+  ]);
+  return c.json({ ok: true });
 });
 
 // ── Pause ───────────────────────────────────────────────────────────────────────────────

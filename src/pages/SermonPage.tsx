@@ -9,13 +9,14 @@ import { SermonStatusBadge } from "../components/ui/StatusBadge";
 import { Spinner } from "../components/ui/Spinner";
 import { api, ApiRequestError } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { formatDuration, formatSermonDate, formatTimestamp } from "../lib/format";
+import { formatDuration, formatSermonDate } from "../lib/format";
 import { formatBytes } from "../lib/media";
 import { forgetSelectedFile } from "../lib/selected-files";
 import { TranscriptionPanel } from "../components/TranscriptionPanel";
 import { AnalysisPanel } from "../components/AnalysisPanel";
 import { StructureView } from "../components/StructureView";
 import { PdfDialog } from "../components/document/PdfDialog";
+import { TranscriptView } from "../components/TranscriptView";
 
 const SOURCE_LABEL = {
   file: "Enregistrement",
@@ -218,16 +219,18 @@ export function SermonPage() {
               {!segments || segments.length === 0 ? (
                 <p className="mt-4 text-slate">La transcription apparaîtra ici une fois réalisée.</p>
               ) : (
-                <ol className="mt-5 flex flex-col">
-                  {segments.map((s) => (
-                    <li key={s.index} className="grid grid-cols-[64px_minmax(0,1fr)] gap-4 border-t border-mist py-3.5 first:border-t-0">
-                      <span className="pt-0.5 text-right text-[13px] tabular-nums text-slate-light">
-                        {sermon.duration ? formatTimestamp(s.start) : ""}
-                      </span>
-                      <p className="max-w-[68ch] font-serif text-[16px] leading-[1.7] text-night-900">{s.text}</p>
-                    </li>
-                  ))}
-                </ol>
+                <TranscriptView
+                  sermon={sermon}
+                  segments={segments}
+                  canEdit={canEdit}
+                  onSegmentChange={(seg) => setSegments((prev) => prev?.map((p) => (p.index === seg.index ? seg : p)) ?? prev)}
+                  onReset={() => {
+                    setSegments(null);
+                    setAnalysis(null);
+                    setTab("structure");
+                    void load();
+                  }}
+                />
               )}
             </section>
           )}

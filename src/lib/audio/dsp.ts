@@ -13,35 +13,62 @@ export function downmix(planes: Float32Array[]): Float32Array {
   return out;
 }
 
+/** Demi-largeur du filtre, en passages par zéro du sinus cardinal (qualité ≈ 80 dB de réjection). */
+const SINC_ZEROS = 16;
+/** Points de la table du filtre par échantillon d'entrée (interpolation linéaire entre deux). */
+const TABLE_RES = 512;
+const kernelCache = new Map<string, { table: Float32Array; half: number; scale: number }>();
+
+/** Fenêtre de Blackman. */
+const blackman = (x: number) => 0.42 + 0.5 * Math.cos(Math.PI * x) + 0.08 * Math.cos(2 * Math.PI * x);
+
+function kernel(fromRate: number, toRate: number) {
+  const key = `${fromRate}>${toRate}`;
+  const hit = kernelCache.get(key);
+  if (hit) return hit;
+  // Coupure à 90 % de la nouvelle fréquence de Nyquist : la voix (jusqu'à 7 kHz) passe, ce qui
+  // dépasserait 8 kHz est supprimé au lieu d'être replié sur les fréquences de la parole.
+  const scale = Math.min(1, toRate / fromRate) * 0.9;
+  const half = Math.ceil(SINC_ZEROS / scale); // en échantillons d'entrée
+  const table = new Float32Array(half * TABLE_RES + 2);
+  for (let i = 0; i < table.length; i++) {
+    const x = i / TABLE_RES; // distance en échantillons d'entrée
+    const t = x * scale;
+    const sinc = t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+    table[i] = x >= half ? 0 : sinc * blackman(x / half);
+  }
+  const k = { table, half, scale };
+  kernelCache.set(key, k);
+  return k;
+}
+
 /**
- * Rééchantillonnage vers `toRate`. Un filtre passe-bas (moyenne glissante sur la largeur du
- * rapport) évite le repliement, puis interpolation linéaire. Suffisant pour la parole.
+ * Rééchantillonnage vers `toRate` par sinus cardinal fenêtré (filtre passe-bas de qualité, sans
+ * repliement). Whisper attend du 16 kHz : un filtrage grossier replie les aigus (« s », « ch »,
+ * « f ») sur les fréquences de la voix et dégrade la reconnaissance des mots.
  */
 export function resample(input: Float32Array, fromRate: number, toRate = TARGET_RATE): Float32Array {
-  if (fromRate === toRate) return input;
+  if (fromRate === toRate || input.length === 0) return input;
+  const { table, half } = kernel(fromRate, toRate);
   const ratio = fromRate / toRate;
-  let src = input;
-  if (ratio > 1) {
-    const w = Math.max(1, Math.round(ratio));
-    if (w > 1) {
-      src = new Float32Array(input.length);
-      let acc = 0;
-      for (let i = 0; i < input.length; i++) {
-        acc += input[i]!;
-        if (i >= w) acc -= input[i - w]!;
-        src[i] = acc / Math.min(i + 1, w);
-      }
-    }
-  }
   const outLen = Math.floor(input.length / ratio);
   const out = new Float32Array(outLen);
+  const last = input.length - 1;
   for (let i = 0; i < outLen; i++) {
-    // Centre de la fenêtre de moyenne pour ne pas décaler le signal dans le temps.
-    const pos = i * ratio + (ratio > 1 ? (Math.round(ratio) - 1) / 2 : 0);
-    const i0 = Math.min(Math.floor(pos), src.length - 1);
-    const i1 = Math.min(i0 + 1, src.length - 1);
-    const f = pos - i0;
-    out[i] = src[i0]! * (1 - f) + src[i1]! * f;
+    const center = i * ratio;
+    const lo = Math.max(0, Math.ceil(center - half));
+    const hi = Math.min(last, Math.floor(center + half));
+    let acc = 0;
+    let wsum = 0;
+    for (let j = lo; j <= hi; j++) {
+      const pos = Math.abs(j - center) * TABLE_RES;
+      const k = pos | 0;
+      const w = table[k]! + (table[k + 1]! - table[k]!) * (pos - k);
+      acc += input[j]! * w;
+      wsum += w;
+    }
+    // Normalisation : gain unitaire même au bord du morceau.
+    out[i] = wsum !== 0 ? acc / wsum : 0;
   }
   return out;
 }

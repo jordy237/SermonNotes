@@ -1,5 +1,13 @@
 // Logique de transcription indépendante du runtime (testable).
 
+import {
+  detectLoop,
+  isLowConfidence,
+  stripPromptEcho,
+  type ReviewReason,
+  type WhisperSegmentInfo,
+} from "../../shared/whisper-quality";
+
 export const WHISPER_MODEL = "@cf/openai/whisper-large-v3-turbo";
 
 /** Tarif Cloudflare vérifié le 14/12/2026 : 46,63 neurones par minute d'audio. */
@@ -20,19 +28,6 @@ export function estimateSegmentCount(durationSeconds: number): number {
   return Math.max(1, Math.ceil(durationSeconds / TARGET_SEGMENT_SECONDS));
 }
 
-/**
- * Contexte donné à Whisper : titre et verset aident à bien orthographier les noms propres
- * et les livres bibliques. Volontairement court (Whisper limite le prompt à ~224 jetons).
- */
-export function buildInitialPrompt(opts: { title: string; mainBibleReference: string | null; language: string }): string {
-  const parts = [opts.title.trim()];
-  if (opts.mainBibleReference) parts.push(opts.mainBibleReference.trim());
-  if (opts.language === "fr") {
-    parts.push("Prédication chrétienne, avec ponctuation. Jésus-Christ, l'Évangile, l'Esprit saint, Ésaïe, Éphésiens.");
-  }
-  return parts.join(". ").slice(0, 400);
-}
-
 // Phrases que Whisper « invente » sur les silences ou la musique (issues de ses données
 // d'entraînement de sous-titres). Elles ne sont jamais des paroles du prédicateur.
 const HALLUCINATIONS: RegExp[] = [
@@ -50,6 +45,50 @@ export function cleanWhisperText(raw: string | undefined | null): string {
   text = text.replace(/\s+/g, " ").trim();
   if (WHOLE_SEGMENT_HALLUCINATIONS.test(text)) return "";
   return text;
+}
+
+export interface WhisperResult {
+  text?: string;
+  vtt?: string;
+  segments?: WhisperSegmentInfo[];
+}
+
+/**
+ * Transcrit un passage et contrôle le résultat. S'il est douteux (boucle de répétition, contexte
+ * recopié, indices de confiance faibles), un second essai est fait sans contexte et avec une
+ * recherche plus large ; on garde le meilleur. Le texte n'est jamais réécrit : ce qui reste
+ * douteux est signalé pour vérification à l'écoute.
+ */
+export async function transcribeWithChecks(
+  run: (params: { initial_prompt?: string; beam_size: number }) => Promise<WhisperResult>,
+  prompt: string | undefined,
+): Promise<{ text: string; vtt: string | null; review: ReviewReason[] }> {
+  const attempt = async (withPrompt: boolean, beam: number) => {
+    const result = await run({ beam_size: beam, ...(withPrompt && prompt ? { initial_prompt: prompt } : {}) });
+    const echo = stripPromptEcho(cleanWhisperText(result.text), withPrompt ? prompt : undefined);
+    return {
+      text: echo.text,
+      vtt: result.vtt ?? null,
+      echo: echo.echo,
+      loop: detectLoop(echo.text),
+      unsure: isLowConfidence(result.segments),
+    };
+  };
+  const review: ReviewReason[] = [];
+  let r = await attempt(true, 5);
+  if (r.loop || r.echo || r.unsure) {
+    const second = await attempt(false, 8);
+    // Le second essai l'emporte s'il ne boucle pas et s'il est plus sûr (ou si le premier
+    // bouclait ou recopiait le contexte).
+    if (!second.loop && (!second.unsure || r.loop || r.echo)) {
+      r = second;
+      review.push("retried");
+    }
+  }
+  if (r.unsure) review.push("low_confidence");
+  if (r.loop) review.push("repetition");
+  if (r.echo) review.push("prompt_echo");
+  return { text: r.text, vtt: r.vtt, review };
 }
 
 /** Prochain minuit UTC (remise à zéro des quotas Cloudflare). */
