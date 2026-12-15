@@ -14,7 +14,7 @@ Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription 
 | 2 | Nouvel enseignement, vérification des fichiers, import de transcriptions YouTube/SRT/VTT, fiche | ✅ Terminée |
 | 3 | Transcription Whisper (navigateur → Worker), pause/reprise, quota, relance | ✅ Terminée |
 | 4 | Structuration IA : chapitres, références bibliques vérifiées, introduction, conclusion | ✅ Terminée |
-| 5 | Éditeur de contenu | À venir |
+| 5 | Éditeur deux colonnes, sauvegarde automatique, corrections vérifiées, aperçu du document | ✅ Terminée |
 | 6 | Génération PDF | À venir |
 | 7 | Bibliothèque, recherche, filtres | À venir |
 | 8 | Tests, sécurité, déploiement final | À venir |
@@ -78,6 +78,13 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | POST | `/api/sermons/:id/analysis/start` | éditeur | Démarre, reprend ou (avec `force`) régénère la structuration |
 | POST | `/api/sermons/:id/analysis/blocks/:index` | éditeur | Analyse une partie (~12 min), dans l'ordre ; 429 si quota atteint |
 | POST | `/api/sermons/:id/analysis/finalize` | éditeur | Synthèse : chapitres, introduction, conclusion ; enregistrement |
+| PATCH | `/api/sermons/:id` | éditeur | Informations de l'enseignement, notes personnelles |
+| PATCH | `/api/sermons/:id/transcript/segments/:index` | éditeur | Corrige un passage (`text: null` rétablit l'original, toujours conservé) |
+| PATCH | `/api/sermons/:id/analysis` | éditeur | Introduction, thème, objectif, conclusion, mot de la fin |
+| POST | `/api/sermons/:id/chapters` | éditeur | Ajoute un chapitre (`afterId`) |
+| PATCH / DELETE | `/api/sermons/:id/chapters/:chapterId` | éditeur | Modifie (paroles du prédicateur vérifiées mot pour mot) / supprime |
+| PUT | `/api/sermons/:id/chapters/order` | éditeur | Réorganise les chapitres |
+| POST / PATCH / DELETE | `/api/sermons/:id/references[/:refId]` | éditeur | Références bibliques (livre et chapitre vérifiés, mots prononcés vérifiés) |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
 

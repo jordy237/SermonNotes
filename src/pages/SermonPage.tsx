@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { ArrowLeft, CheckCircle2, ExternalLink, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Trash2 } from "lucide-react";
 import { LANGUAGES } from "../../shared/sermon";
 import type { AnalysisState, SermonDetail, TranscriptSegmentDto } from "../../shared/types";
-import { Button } from "../components/ui/Button";
+import { Button, ButtonLink } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { SermonStatusBadge } from "../components/ui/StatusBadge";
 import { Spinner } from "../components/ui/Spinner";
@@ -104,9 +104,14 @@ export function SermonPage() {
           <SermonStatusBadge status={sermon.status} />
           {sermon.eventContext && <span className="text-sm text-slate">{sermon.eventContext}</span>}
         </div>
-        <h1 className="mt-3 font-serif text-[36px] font-medium leading-[1.15] tracking-[-0.015em] text-night-900">
-          {sermon.title}
-        </h1>
+        <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
+          <h1 className="font-serif text-[36px] font-medium leading-[1.15] tracking-[-0.015em] text-night-900">{sermon.title}</h1>
+          {canEdit && sermon.transcript && !["transcribing", "analyzing"].includes(sermon.status) && (
+            <ButtonLink to={`/enseignements/${sermon.id}/editer`} variant="secondary" icon={<Pencil size={16} aria-hidden="true" />}>
+              Modifier
+            </ButtonLink>
+          )}
+        </div>
         {sermon.subtitle && <p className="mt-2 font-serif text-lg text-slate">{sermon.subtitle}</p>}
         <p className="mt-4 text-[15px] text-night-800">
           {byline} — {formatSermonDate(sermon.sermonDate)}

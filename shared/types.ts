@@ -87,6 +87,7 @@ export interface SermonDetail extends SermonSummary {
   mainTheme: string | null;
   mainBibleReference: string | null;
   description: string | null;
+  personalNotes: string | null;
   language: string;
   updatedAt: string;
   recording: RecordingInfo | null;
@@ -103,7 +104,10 @@ export interface TranscriptSegmentDto {
   index: number;
   start: number;
   end: number;
+  /** Texte affiché : la correction si elle existe, sinon le texte d'origine. */
   text: string;
+  edited: boolean;
+  original: string;
 }
 
 export interface AppConfig {
@@ -182,6 +186,7 @@ export interface ChapterDto {
   keyPoints: string[];
   applications: string[];
   pastorQuotes: Array<{ text: string; start: number }>;
+  personalNotes: string | null;
   origin: "ai" | "manual" | "ai_edited";
   refs: BibleRefDto[];
 }
@@ -198,6 +203,8 @@ export interface SermonStructure {
     reflectionQuestions: string[];
     applications: string[];
   };
+  /** Notes ajoutées à la main par l'administrateur à la conclusion. */
+  conclusionNotes: string | null;
   chapters: ChapterDto[];
   provider: string | null;
   model: string | null;

@@ -96,12 +96,12 @@ export function AnalysisPanel({ sermonId, state, canEdit, onStarted, onFinished 
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="an-title" className="font-medium text-night-900">
-            {running ? "Structuration en cours" : state.stale ? "La transcription a changé" : "Structuration par l'IA"}
+            {running ? "Structuration en cours" : state.stale ? "La transcription a été corrigée" : "Structuration par l'IA"}
           </h2>
           {!running && (
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate">
               {state.stale
-                ? "La structure actuelle a été générée à partir d'une version précédente de la transcription."
+                ? "La structure ci-dessous a été générée avant vos corrections. Vous pouvez la garder telle quelle, ou la régénérer (vos modifications de chapitres seraient alors remplacées)."
                 : "L'IA propose une introduction, des chapitres, les références bibliques et une conclusion. Chaque citation est vérifiée mot pour mot dans la transcription."}{" "}
               {state.estimate && !isMock
                 ? `Environ ${formatNumber(state.estimate.neurons)} neurones (${state.estimate.blocks} parties). Il en reste ${formatNumber(remaining)} aujourd'hui.`

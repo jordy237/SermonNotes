@@ -35,6 +35,7 @@ export interface SermonRow {
   main_theme: string | null;
   main_bible_reference: string | null;
   description: string | null;
+  personal_notes: string | null;
   language: string;
   duration: number | null;
   status: SermonDetail["status"];
@@ -193,6 +194,7 @@ sermonRoutes.get("/:id", async (c) => {
     mainTheme: s.main_theme,
     mainBibleReference: s.main_bible_reference,
     description: s.description,
+    personalNotes: s.personal_notes,
     language: s.language,
     duration: s.duration,
     status: s.status,
@@ -223,17 +225,19 @@ sermonRoutes.get("/:id", async (c) => {
 sermonRoutes.get("/:id/transcript", async (c) => {
   const s = await loadOwnedSermon(c, c.req.param("id"));
   const { results } = await c.env.DB.prepare(
-    `SELECT segment_index, start_time, end_time, COALESCE(edited_text, text) AS text
+    `SELECT segment_index, start_time, end_time, COALESCE(edited_text, text) AS text, edited_text IS NOT NULL AS edited, text AS original
        FROM transcript_segments
       WHERE sermon_id = ? AND status = 'done' AND COALESCE(edited_text, text, '') <> '' ORDER BY start_time`,
   )
     .bind(s.id)
-    .all<{ segment_index: number; start_time: number; end_time: number; text: string }>();
+    .all<{ segment_index: number; start_time: number; end_time: number; text: string; edited: number; original: string | null }>();
   const segments: TranscriptSegmentDto[] = results.map((r) => ({
     index: r.segment_index,
     start: r.start_time,
     end: r.end_time,
     text: r.text,
+    edited: r.edited === 1,
+    original: r.original ?? "",
   }));
   return c.json({ segments });
 });

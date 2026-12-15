@@ -25,7 +25,7 @@ const PROMPT_OVERHEAD_CHARS = 3500;
 
 // ── Accès aux données ───────────────────────────────────────────────────────────────────
 
-async function loadSegments(c: Context<AppContext>, sermonId: string): Promise<TimedSegment[]> {
+export async function loadSegments(c: Context<AppContext>, sermonId: string): Promise<TimedSegment[]> {
   const { results } = await c.env.DB.prepare(
     `SELECT start_time AS start, end_time AS "end", COALESCE(edited_text, text) AS text
        FROM transcript_segments
@@ -136,7 +136,7 @@ const parseList = <T,>(s: string | null | undefined, fallback: T): T => {
   }
 };
 
-async function loadStructure(c: Context<AppContext>, sermonId: string): Promise<(SermonStructure & { transcriptHash: string | null }) | null> {
+export async function loadStructure(c: Context<AppContext>, sermonId: string): Promise<(SermonStructure & { transcriptHash: string | null }) | null> {
   const db = c.env.DB;
   const [an, chs, refs] = await db.batch([
     db.prepare("SELECT * FROM sermon_analyses WHERE sermon_id = ?").bind(sermonId),
@@ -170,6 +170,7 @@ async function loadStructure(c: Context<AppContext>, sermonId: string): Promise<
     keyPoints: parseList(r.key_points as string, []),
     applications: parseList(r.applications as string, []),
     pastorQuotes: parseList(r.pastor_quotes as string, []),
+    personalNotes: (r.personal_notes as string | null) ?? null,
     origin: r.origin as ChapterDto["origin"],
     refs: refRows.filter((x) => x.chapter_id === r.id).map(toRef),
   }));
@@ -185,6 +186,7 @@ async function loadStructure(c: Context<AppContext>, sermonId: string): Promise<
       reflectionQuestions: parseList(a.reflection_questions, []),
       applications: parseList(a.applications, []),
     },
+    conclusionNotes: a.conclusion_notes ?? null,
     chapters,
     provider: a.provider ?? null,
     model: a.model ?? null,
@@ -425,6 +427,10 @@ analysisRoutes.post("/:id/analysis/finalize", requireRole("editor"), async (c) =
   }
 
   const result = assemble(analyses, final, duration);
+  // Les notes de conclusion écrites à la main survivent à une régénération.
+  const previousNotes = await c.env.DB.prepare("SELECT conclusion_notes FROM sermon_analyses WHERE sermon_id = ?")
+    .bind(s.id)
+    .first<{ conclusion_notes: string | null }>();
   const hash = await transcriptHash(segments);
   const now = nowIso();
   const db = c.env.DB;
@@ -454,13 +460,13 @@ analysisRoutes.post("/:id/analysis/finalize", requireRole("editor"), async (c) =
     db
       .prepare(
         `INSERT INTO sermon_analyses (id, sermon_id, suggested_title, introduction, central_theme, objective, synthesis,
-           exhortations, lessons, reflection_questions, applications, provider, model, prompt_version, transcript_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           exhortations, lessons, reflection_questions, applications, provider, model, prompt_version, transcript_hash, conclusion_notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         crypto.randomUUID(), s.id, result.suggestedTitle, result.introduction, result.centralTheme, result.objective, result.synthesis,
         JSON.stringify(result.exhortations), JSON.stringify(result.lessons), JSON.stringify(result.reflectionQuestions),
-        JSON.stringify(result.applications), provider.id, provider.model, PROMPT_VERSION, hash,
+        JSON.stringify(result.applications), provider.id, provider.model, PROMPT_VERSION, hash, previousNotes?.conclusion_notes ?? null,
       ),
     db
       .prepare(

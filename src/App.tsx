@@ -9,6 +9,7 @@ import { UsersPage } from "./pages/UsersPage";
 import { NewSermonPage } from "./pages/NewSermonPage";
 import { LibraryPage, NotFoundPage, SettingsPage } from "./pages/PlaceholderPages";
 import { SermonPage } from "./pages/SermonPage";
+import { EditorPage } from "./pages/editor/EditorPage";
 
 export function App() {
   return (
@@ -28,6 +29,7 @@ export function App() {
               </Route>
               <Route element={<ProtectedRoute minRole="editor" />}>
                 <Route path="enseignements/nouveau" element={<NewSermonPage />} />
+                <Route path="enseignements/:id/editer" element={<EditorPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>

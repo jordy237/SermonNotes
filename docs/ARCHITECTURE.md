@@ -157,7 +157,17 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 
 **Coût estimé pour 2 h** : environ 2 600 neurones avec Mistral Small (≈ 0,03 $ au-delà du gratuit). Avec la transcription (≈ 5 600), un enseignement complet tient dans le budget gratuit d'une journée (9 000 sur 10 000), à condition de ne rien transcrire d'autre ce jour-là.
 
-## 8. Sécurité
+## 8. Éditeur (phase 5)
+
+- Page `/enseignements/:id/editer` : navigation à gauche (informations, introduction, chapitres, conclusion, transcription, aperçu), contenu éditable à droite.
+- **Sauvegarde automatique** : chaque champ est envoyé après une pause de frappe (≈ 1 s) et immédiatement en quittant la section ; l'état (« Enregistrement… », « Enregistré », erreur) est affiché ; avertissement si l'onglet se ferme avec des modifications non envoyées. Dernière écriture gagnante (usage par une personne à la fois).
+- **Transcription** : la correction est stockée à part (`edited_text`), le texte d'origine reste disponible (« Rétablir le texte d'origine ») ; recherche dans les passages. Une correction rend la structure « à revoir » sans l'effacer.
+- **Fidélité dans l'éditeur** : une parole du prédicateur ou un « passage lu ou cité » ajouté à la main doit figurer mot pour mot dans la transcription (vérifié par le serveur) ; une référence doit exister (livre, chapitre). Le texte affiché est celui de la transcription.
+- Un chapitre modifié passe de `ai` à `ai_edited` ; un chapitre ajouté est `manual`. Supprimer un chapitre rattache ses références au chapitre voisin.
+- Les **notes personnelles** (enseignement, chapitres) ne sont jamais imprimées ; le **mot de la fin** de la conclusion l'est, et survit à une régénération.
+- **Aperçu** : `src/lib/document.ts` construit un modèle unique du document (couverture sans champs vides, sommaire dérivé des sous-titres réellement imprimés, chapitres, encadrés, conclusion, annexe facultative) ; l'aperçu HTML et le futur PDF (phase 6) utilisent ce même modèle.
+
+## 9. Sécurité
 
 - Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
@@ -168,7 +178,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 
-## 9. Plan de développement
+## 10. Plan de développement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
@@ -176,7 +186,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 | 2 | Formulaire « Nouvel enseignement », vérification locale des fichiers (format, signature, taille, durée, empreinte, doublons), import de transcriptions YouTube/SRT/VTT/texte, fiche enseignement, suppression | ✅ |
 | 3 | Décodage audio dans le navigateur, découpage sur silences, envoi à Whisper morceau par morceau, progression, pause/reprise, relance des morceaux en échec, détection des trous, budget de neurones | ✅ |
 | 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques détectées et vérifiées, introduction, conclusion, vue Structure | ✅ |
-| 5 | Éditeur deux colonnes, correction de la transcription, réorganisation, sauvegarde automatique, prévisualisation | À venir |
+| 5 | Éditeur deux colonnes (informations, introduction, chapitres, conclusion, transcription), sauvegarde automatique, réorganisation, références et citations vérifiées, aperçu du document | ✅ |
 | 6 | PDF (couverture, sommaire cliquable, chapitres, encadrés, conclusion, annexe), téléchargement et envoi vers Google Drive | À venir |
 | 7 | Bibliothèque : cartes/liste, recherche, filtres, tri | À venir |
 | 8 | Tests d'intégration, revue sécurité, optimisation, déploiement documenté | À venir |
