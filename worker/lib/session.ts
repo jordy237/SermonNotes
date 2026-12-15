@@ -61,6 +61,7 @@ interface SessionRow {
   display_name: string | null;
   role: UserRole;
   is_active: number;
+  approval_status: string;
 }
 
 export async function loadSession(
@@ -72,7 +73,7 @@ export async function loadSession(
   const id = await sessionIdFromToken(token, env);
 
   const row = await env.DB.prepare(
-    `SELECT s.id AS session_id, s.expires_at, u.id, u.email, u.display_name, u.role, u.is_active
+    `SELECT s.id AS session_id, s.expires_at, u.id, u.email, u.display_name, u.role, u.is_active, u.approval_status
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.id = ?`,
   )
@@ -80,7 +81,7 @@ export async function loadSession(
     .first<SessionRow>();
 
   if (!row) return null;
-  if (row.expires_at < nowIso() || row.is_active !== 1) {
+  if (row.expires_at < nowIso() || row.is_active !== 1 || row.approval_status !== "approved") {
     await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
     return null;
   }

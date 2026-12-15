@@ -60,6 +60,8 @@ export interface DashboardStats {
     aiNeurons: number;
     dailyNeuronBudget: number;
   };
+  /** Demandes d'inscription en attente (administrateurs uniquement, sinon 0). */
+  pendingRegistrations: number;
 }
 
 export interface ApiError {
@@ -137,4 +139,17 @@ export interface SegmentResult {
   end: number;
   text: string;
   skipped: boolean;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  role: UserRole;
+  approvalStatus: "pending" | "approved";
+  isActive: boolean;
+  registrationMessage: string | null;
+  createdAt: string;
+  lastLoginAt: string | null;
+  sermonCount: number;
 }

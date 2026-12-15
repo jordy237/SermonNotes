@@ -51,7 +51,7 @@ dashboardRoutes.get("/stats", async (c) => {
   const userId = c.get("user").id;
   const ACTIVE = "('pending','running','paused_quota')";
 
-  const [totals, recent, jobs, usage] = await db.batch([
+  const [totals, recent, jobs, usage, pending] = await db.batch([
     db
       .prepare(
         `SELECT
@@ -83,7 +83,9 @@ dashboardRoutes.get("/stats", async (c) => {
       )
       .bind(userId),
     db.prepare("SELECT value FROM usage_counters WHERE day = ? AND metric = 'ai_neurons'").bind(utcDay()),
+    db.prepare("SELECT COUNT(*) AS n FROM users WHERE approval_status = 'pending'"),
   ]);
+  const isAdmin = c.get("user").role === "admin";
 
   const t = (totals!.results[0] ?? {}) as Record<string, number>;
   const stats: DashboardStats = {
@@ -108,6 +110,7 @@ dashboardRoutes.get("/stats", async (c) => {
       aiNeurons: ((usage!.results[0] as { value?: number } | undefined)?.value ?? 0),
       dailyNeuronBudget: intVar(c.env.DAILY_NEURON_BUDGET, 9000),
     },
+    pendingRegistrations: isAdmin ? ((pending!.results[0] as { n: number }).n ?? 0) : 0,
   };
   return c.json(stats);
 });

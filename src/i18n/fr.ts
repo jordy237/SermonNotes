@@ -7,6 +7,7 @@ export const fr = {
     library: "Bibliothèque",
     newSermon: "Nouvel enseignement",
     settings: "Paramètres",
+    users: "Utilisateurs",
     logout: "Se déconnecter",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",

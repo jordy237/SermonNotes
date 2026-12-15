@@ -47,7 +47,8 @@ sermonnotes/
 ├── vite.config.ts              # React + Tailwind + plugin Cloudflare (Worker en local)
 ├── migrations/                 # Migrations D1 versionnées
 │   ├── 0001_initial_schema.sql
-│   └── 0002_no_file_storage_and_text_import.sql
+│   ├── 0002_no_file_storage_and_text_import.sql
+│   └── 0003_registration_approval.sql
 ├── shared/                     # Code commun navigateur / Worker
 │   ├── types.ts                # Contrat API
 │   ├── sermon.ts               # Validation (zod), formats acceptés, contextes, langues
@@ -63,7 +64,7 @@ sermonnotes/
 │   ├── lib/                    # api, auth, format, media (analyse locale des fichiers)
 │   │                           # audio/ (lecture par tranches, DSP), transcription.ts (pilote) ; [P6] pdf/
 │   ├── components/             # brand, layout, ui (Button, Field, FormControls, ConfirmDialog…)
-│   └── pages/                  # Login, Dashboard, NewSermon, Sermon, Library, Settings
+│   └── pages/                  # Login, Register, Dashboard, NewSermon, Sermon, Users, Library, Settings
 ├── scripts/                    # create-admin.mjs, seed-demo.sql
 ├── tests/                      # Vitest
 └── docs/
@@ -71,7 +72,7 @@ sermonnotes/
 
 ## 3. Schéma de base de données (D1)
 
-Migrations : `0001_initial_schema.sql` puis `0002_no_file_storage_and_text_import.sql`.
+Migrations : `0001_initial_schema.sql`, `0002_no_file_storage_and_text_import.sql`, `0003_registration_approval.sql` (inscription avec validation : `approval_status`, `registration_message`, `approved_at`, `approved_by`).
 
 ```
 users ─┬─< sessions
@@ -139,6 +140,8 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
 - CSRF : vérification de l'origine sur toute requête non GET. Anti force brute : 5 échecs / 15 min.
 - Accès aux enseignements : propriétaire ou administrateur uniquement (404 sinon, sans révéler l'existence).
+- Inscription : ouverte mais validée par un administrateur (`users.approval_status`) ; champ piège contre les robots ; 5 demandes par heure et par IP ; une adresse déjà inscrite reçoit la même réponse qu'une nouvelle (pas de fuite sur les comptes existants) ; les nouveaux comptes sont créés en lecteur jusqu'à l'approbation, où le rôle est choisi.
+- Gestion des comptes : rôle relu en base à chaque requête (un changement s'applique immédiatement) ; désactivation = sessions supprimées ; impossible de retirer le dernier administrateur actif.
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 

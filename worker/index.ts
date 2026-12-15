@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import type { AppContext } from "./env";
 import { HttpError } from "./lib/http";
-import { requireAuth } from "./middleware/auth";
+import { requireAuth, requireRole } from "./middleware/auth";
 import { sameOriginGuard, securityHeaders } from "./middleware/security";
+import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
 import { sermonRoutes } from "./routes/sermons";
@@ -22,6 +23,8 @@ app.route("/auth", authRoutes);
 // Protégé : toute route déclarée après ce middleware exige une session.
 app.use("/dashboard/*", requireAuth);
 app.route("/dashboard", dashboardRoutes);
+app.use("/admin/*", requireAuth, requireRole("admin"));
+app.route("/admin", adminRoutes);
 app.use("/sermons/*", requireAuth);
 app.use("/sermons", requireAuth);
 app.route("/sermons", transcriptionRoutes);

@@ -6,13 +6,14 @@ interface ConfirmDialogProps {
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  busyLabel?: string;
   busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
 /** Fenêtre de confirmation accessible (élément <dialog> natif : focus et Échap gérés). */
-export function ConfirmDialog({ open, title, children, confirmLabel, busy, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, children, confirmLabel, busyLabel = "Suppression…", busy, onConfirm, onCancel }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, onCon
           Annuler
         </Button>
         <Button variant="danger" onClick={onConfirm} disabled={busy}>
-          {busy ? "Suppression…" : confirmLabel}
+          {busy ? busyLabel : confirmLabel}
         </Button>
       </div>
     </dialog>

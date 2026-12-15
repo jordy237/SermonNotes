@@ -52,10 +52,26 @@ export function DashboardPage() {
             {firstName ? `, ${firstName}` : ""}
           </h1>
         </div>
-        <ButtonLink to="/enseignements/nouveau" size="lg" icon={<Plus size={18} aria-hidden="true" />}>
-          {t().dashboard.newSermon}
-        </ButtonLink>
+        {user?.role !== "reader" && (
+          <ButtonLink to="/enseignements/nouveau" size="lg" icon={<Plus size={18} aria-hidden="true" />}>
+            {t().dashboard.newSermon}
+          </ButtonLink>
+        )}
       </header>
+
+      {stats && stats.pendingRegistrations > 0 && (
+        <Link
+          to="/utilisateurs"
+          className="signet mt-8 flex items-center justify-between gap-4 rounded-[var(--radius-card)] bg-white py-3.5 pl-6 pr-5 ring-1 ring-mist transition-colors hover:bg-paper"
+        >
+          <span className="text-night-900">
+            {stats.pendingRegistrations === 1
+              ? "1 demande d'accès attend votre validation."
+              : `${stats.pendingRegistrations} demandes d'accès attendent votre validation.`}
+          </span>
+          <span className="shrink-0 text-sm font-medium text-night-700 underline underline-offset-4">Examiner</span>
+        </Link>
+      )}
 
       {error && !stats ? (
         <div className="mt-10 flex items-center justify-between gap-4 rounded-[var(--radius-card)] bg-danger-soft px-5 py-4 text-danger">

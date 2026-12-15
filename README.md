@@ -54,11 +54,17 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | Méthode | Route | Accès | Rôle |
 | --- | --- | --- | --- |
 | GET | `/api/health` | public | État du service |
-| POST | `/api/auth/login` | public (limité à 5 échecs / 15 min) | Connexion, pose le cookie de session |
+| POST | `/api/auth/login` | public (limité à 5 échecs / 15 min) | Connexion, pose le cookie de session ; 403 si le compte attend sa validation ou est désactivé |
+| POST | `/api/auth/register` | public (5 demandes / heure / IP) | Demande d'accès ; le compte reste en attente de validation |
 | POST | `/api/auth/logout` | — | Révoque la session |
 | GET | `/api/auth/me` | connecté | Utilisateur courant |
 | GET | `/api/dashboard/stats` | connecté | Compteurs, derniers enseignements, traitements, quota IA |
 | GET | `/api/config` | connecté | Taille maximale de fichier, langue par défaut |
+| GET | `/api/admin/users` | admin | Demandes en attente et comptes |
+| GET | `/api/admin/pending-count` | admin | Nombre de demandes en attente |
+| POST | `/api/admin/users/:id/approve` | admin | Valide une demande avec un rôle (éditeur par défaut) |
+| POST | `/api/admin/users/:id/reject` | admin | Refuse (supprime) une demande en attente |
+| PATCH | `/api/admin/users/:id` | admin | Change le rôle ou active / désactive un compte |
 | POST | `/api/sermons` | éditeur | Crée un enseignement (source : fichier local ou transcription importée) ; 409 si l'enregistrement existe déjà |
 | GET | `/api/sermons/:id` | propriétaire / admin | Fiche complète |
 | GET | `/api/sermons/:id/transcript` | propriétaire / admin | Passages datés de la transcription |
@@ -70,6 +76,13 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | POST | `/api/sermons/:id/transcription/complete` | éditeur | Assemble la transcription (refusé s'il manque un passage) |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
+
+## Comptes et rôles
+
+- **Inscription ouverte avec validation** : toute personne peut demander un accès sur `/inscription` ; le compte reste bloqué jusqu'à ce qu'un administrateur l'approuve dans **Utilisateurs** (bandeau sur le tableau de bord et pastille dans le menu).
+- **Rôles** : *Administrateur* (tout, y compris les utilisateurs), *Éditeur* (crée, transcrit, modifie ses enseignements), *Lecteur* (consultation). Le rôle se choisit à l'approbation et se change à tout moment.
+- Désactiver un compte le déconnecte immédiatement ; ses enseignements sont conservés. Il reste toujours au moins un administrateur actif.
+- Aucun e-mail n'est envoyé (pas de service d'envoi gratuit sur Cloudflare) : pensez à consulter la page Utilisateurs.
 
 ## Principes
 

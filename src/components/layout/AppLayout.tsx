@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { BookOpen, LayoutDashboard, LogOut, Menu, Plus, Settings, X } from "lucide-react";
+import { BookOpen, LayoutDashboard, LogOut, Menu, Plus, Settings, Users, X } from "lucide-react";
+import { usePendingRegistrations } from "../../lib/pending";
 import { useAuth } from "../../lib/auth";
 import { t } from "../../i18n";
 import { Logo } from "../brand/Logo";
@@ -8,11 +9,14 @@ import { Logo } from "../brand/Logo";
 const NAV = [
   { to: "/", label: () => t().nav.dashboard, icon: LayoutDashboard, end: true },
   { to: "/bibliotheque", label: () => t().nav.library, icon: BookOpen, end: false },
+  { to: "/utilisateurs", label: () => t().nav.users, icon: Users, end: false, adminOnly: true },
   { to: "/parametres", label: () => t().nav.settings, icon: Settings, end: false },
 ];
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user, logout } = useAuth();
+  const pending = usePendingRegistrations();
+  const canCreate = user?.role === "admin" || user?.role === "editor";
   const initials = (user?.displayName ?? user?.email ?? "?")
     .split(/[\s@.]+/)
     .filter(Boolean)
@@ -26,7 +30,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <Logo tone="light" size="md" />
       </div>
 
-      <div className="px-4">
+      <div className={`px-4 ${canCreate ? "" : "hidden"}`}>
         <NavLink
           to="/enseignements/nouveau"
           onClick={onNavigate}
@@ -39,7 +43,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <nav aria-label="Navigation principale" className="mt-7 flex-1 px-3">
         <ul className="flex flex-col gap-0.5">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {NAV.filter((n) => !n.adminOnly || user?.role === "admin").map(({ to, label, icon: Icon, end }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -54,7 +58,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 }
               >
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                {label()}
+                <span className="flex-1">{label()}</span>
+                {to === "/utilisateurs" && pending > 0 && (
+                  <span className="rounded-full bg-gold-light px-1.5 text-[11px] font-semibold tabular-nums leading-5 text-night-900">
+                    {pending}
+                    <span className="sr-only"> demande(s) en attente</span>
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

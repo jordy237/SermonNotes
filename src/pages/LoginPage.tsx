@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router";
-import { BookMark, Logo } from "../components/brand/Logo";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { AuthLayout } from "../components/layout/AuthLayout";
 import { Button } from "../components/ui/Button";
 import { Field } from "../components/ui/Field";
 import { ApiRequestError } from "../lib/api";
@@ -41,33 +41,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      {/* Panneau bleu nuit : l'identité, une seule fois, en grand */}
-      <section className="relative hidden overflow-hidden bg-night-900 lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <Logo tone="light" size="md" />
-        <div className="relative z-10 max-w-md">
-          <p className="font-serif text-[40px] font-light leading-[1.15] tracking-[-0.015em] text-paper">
-            De l'enregistrement
-            <br />
-            au livret d'étude.
-          </p>
-          <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-paper/60">
-            Transcription fidèle, chapitres, références bibliques et PDF prêt à partager, à partir de vos
-            enregistrements Zoom.
-          </p>
-        </div>
-        <div className="pointer-events-none absolute -bottom-24 -right-28 opacity-[0.07]" aria-hidden="true">
-          <BookMark size={520} tone="light" />
-        </div>
-        <p className="relative z-10 text-xs text-paper/40">Espace privé</p>
-      </section>
-
-      {/* Formulaire */}
-      <section className="flex items-center justify-center px-6 py-14">
-        <div className="w-full max-w-[380px]">
-          <div className="mb-10 lg:hidden">
-            <Logo tone="dark" size="md" />
-          </div>
+    <AuthLayout>
           <h1 className="font-serif text-[30px] font-medium tracking-[-0.01em] text-night-900">{t().login.title}</h1>
           <p className="mt-2 text-slate">{t().login.intro}</p>
 
@@ -100,8 +74,12 @@ export function LoginPage() {
               {submitting ? t().login.submitting : t().login.submit}
             </Button>
           </form>
-        </div>
-      </section>
-    </div>
+          <p className="mt-8 text-sm text-slate">
+            Pas encore de compte ?{" "}
+            <Link to="/inscription" className="font-medium text-night-800 underline underline-offset-4 hover:text-night-900">
+              Demander un accès
+            </Link>
+          </p>
+    </AuthLayout>
   );
 }

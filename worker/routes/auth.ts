@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import type { PublicUser, UserRole } from "../../shared/types";
 import type { AppContext } from "../env";
-import { DUMMY_PASSWORD_HASH, sha256Hex, verifyPassword } from "../lib/crypto";
+import { registerSchema } from "../../shared/auth";
+import { DUMMY_PASSWORD_HASH, hashPassword, sha256Hex, verifyPassword } from "../lib/crypto";
 import { errorResponse, intVar } from "../lib/http";
 import { createSession, destroySession } from "../lib/session";
 import { loginSchema } from "../lib/validation";
@@ -16,6 +17,7 @@ interface UserRow {
   password_hash: string | null;
   role: UserRole;
   is_active: number;
+  approval_status: "pending" | "approved";
 }
 
 const INVALID_CREDENTIALS = "Adresse e-mail ou mot de passe incorrect.";
@@ -49,20 +51,27 @@ authRoutes.post("/login", async (c) => {
   }
 
   const user = await env.DB.prepare(
-    "SELECT id, email, display_name, password_hash, role, is_active FROM users WHERE email = ? AND auth_provider = 'password'",
+    "SELECT id, email, display_name, password_hash, role, is_active, approval_status FROM users WHERE email = ? AND auth_provider = 'password'",
   )
     .bind(email)
     .first<UserRow>();
 
   // Toujours calculer un hachage, même si le compte n'existe pas (pas d'énumération par le temps de réponse).
   const ok = await verifyPassword(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
-  const success = Boolean(user && user.is_active === 1 && user.password_hash && ok);
+  const credentialsOk = Boolean(user && user.password_hash && ok);
 
   await env.DB.prepare("INSERT INTO login_attempts (key_hash, success) VALUES (?, ?)")
-    .bind(keyHash, success ? 1 : 0)
+    .bind(keyHash, credentialsOk ? 1 : 0)
     .run();
 
-  if (!success || !user) return errorResponse(c, 401, "invalid_credentials", INVALID_CREDENTIALS);
+  if (!credentialsOk || !user) return errorResponse(c, 401, "invalid_credentials", INVALID_CREDENTIALS);
+  // Ces messages ne sont donnés qu'après un mot de passe correct : ils ne révèlent rien à un tiers.
+  if (user.approval_status !== "approved") {
+    return errorResponse(c, 403, "pending_approval", "Votre demande d'accès est en attente de validation par un administrateur.");
+  }
+  if (user.is_active !== 1) {
+    return errorResponse(c, 403, "account_disabled", "Ce compte a été désactivé. Contactez un administrateur.");
+  }
 
   await createSession(c, user.id);
   const publicUser: PublicUser = {
@@ -72,6 +81,51 @@ authRoutes.post("/login", async (c) => {
     role: user.role,
   };
   return c.json({ user: publicUser });
+});
+
+// ── Inscription (ouverte, validée ensuite par un administrateur) ─────────────────────────
+const REGISTER_MAX_PER_HOUR = 5;
+const REGISTERED = {
+  ok: true,
+  message: "Demande envoyée. Un administrateur doit valider votre compte avant que vous puissiez vous connecter.",
+};
+
+authRoutes.post("/register", async (c) => {
+  const env = c.env;
+  const parsed = registerSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return errorResponse(c, 400, "invalid_input", parsed.error.issues[0]?.message ?? "Données invalides.");
+  }
+  const { displayName, email, password, message, website } = parsed.data;
+
+  // Robot : réponse identique à un succès, sans rien enregistrer.
+  if (website) return c.json(REGISTERED, 202);
+
+  // Limite : 5 demandes par heure et par adresse IP.
+  const ip = c.req.header("cf-connecting-ip") ?? "local";
+  const keyHash = await sha256Hex(`register|${ip}`);
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE key_hash = ? AND created_at > ?")
+    .bind(keyHash, since)
+    .first<{ n: number }>();
+  if ((recent?.n ?? 0) >= REGISTER_MAX_PER_HOUR) {
+    c.header("Retry-After", "3600");
+    return errorResponse(c, 429, "too_many_attempts", "Trop de demandes depuis cette connexion. Réessayez dans une heure.");
+  }
+  await env.DB.prepare("INSERT INTO login_attempts (key_hash, success) VALUES (?, 1)").bind(keyHash).run();
+
+  // Adresse déjà connue : même réponse qu'un succès (on ne révèle pas quels e-mails ont un compte).
+  const existing = await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first();
+  if (existing) return c.json(REGISTERED, 202);
+
+  const hash = await hashPassword(password, intVar(env.PBKDF2_ITERATIONS, 100_000));
+  await env.DB.prepare(
+    `INSERT INTO users (id, email, display_name, password_hash, auth_provider, role, approval_status, registration_message)
+     VALUES (?, ?, ?, ?, 'password', 'reader', 'pending', ?)`,
+  )
+    .bind(crypto.randomUUID(), email, displayName, hash, message)
+    .run();
+  return c.json(REGISTERED, 202);
 });
 
 authRoutes.post("/logout", async (c) => {
