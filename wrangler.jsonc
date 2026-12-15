@@ -1,7 +1,7 @@
-﻿// Configuration Cloudflare de SermonNotes.
-// Un seul Worker sert Ã  la fois l'application React (assets statiques) et l'API /api/*.
-// Les bindings des phases suivantes sont commentÃ©s : on les active au moment oÃ¹ la phase
-// correspondante est dÃ©veloppÃ©e, pour ne jamais crÃ©er de ressources inutilisÃ©es.
+// Configuration Cloudflare de SermonNotes.
+// Un seul Worker sert à la fois l'application React (assets statiques) et l'API /api/*.
+// Les bindings des phases suivantes sont commentés : on les active au moment où la phase
+// correspondante est développée, pour ne jamais créer de ressources inutilisées.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sermonnotes",
@@ -9,7 +9,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
 
-  // Application React (SPA). Les routes /api/* sont toujours traitÃ©es par le Worker.
+  // Application React (SPA). Les routes /api/* sont toujours traitées par le Worker.
   "assets": {
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
@@ -17,7 +17,7 @@
 
   "observability": { "enabled": true },
 
-  // Variables non secrÃ¨tes (les secrets vont dans .dev.vars en local et `wrangler secret put` en production).
+  // Variables non secrètes (les secrets vont dans .dev.vars en local et `wrangler secret put` en production).
   "vars": {
     "APP_NAME": "SermonNotes",
     "SESSION_TTL_HOURS": "168",
@@ -29,28 +29,28 @@
     "DEFAULT_LANGUAGE": "fr"
   },
 
-  // â”€â”€ PHASE 1 : base de donnÃ©es â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── PHASE 1 : base de données ────────────────────────────────────────────────
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "sermonnotes-db",
-      // Remplacer par l'identifiant renvoyÃ© par `wrangler d1 create sermonnotes-db`
+      // Remplacer par l'identifiant renvoyé par `wrangler d1 create sermonnotes-db`
       "database_id": "f321b167-d60f-4062-b06d-d95a84464b4b",
       "migrations_dir": "migrations"
     }
   ]
 
-  // Aucun stockage de fichiers (pas de R2) : la vidÃ©o reste sur l'ordinateur de
-  // l'utilisateur, les PDF sont gÃ©nÃ©rÃ©s Ã  la demande dans le navigateur.
+  // Aucun stockage de fichiers (pas de R2) : la vidéo reste sur l'ordinateur de
+  // l'utilisateur, les PDF sont générés à la demande dans le navigateur.
 
-  // â”€â”€ PHASE 3 : transcription â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── PHASE 3 : transcription ──────────────────────────────────────────────────
   // Workers AI (Whisper). En local (`npm run dev:ai`), ce binding appelle le vrai service
-  // Cloudflare : il faut Ãªtre connectÃ© (`npx wrangler login`) et le quota est consommÃ©.
+  // Cloudflare : il faut être connecté (`npx wrangler login`) et le quota est consommé.
   ,"ai": { "binding": "AI" }
 
-  // â”€â”€ Environnement de dÃ©veloppement hors ligne (`npm run dev`) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Identique Ã  la production, sans Workers AI : la transcription est simulÃ©e.
-  // (Les bindings et variables ne sont pas hÃ©ritÃ©s par un environnement : ils sont rÃ©pÃ©tÃ©s.)
+  // ── Environnement de développement hors ligne (`npm run dev`) ────────────────
+  // Identique à la production, sans Workers AI : la transcription est simulée.
+  // (Les bindings et variables ne sont pas hérités par un environnement : ils sont répétés.)
   ,"env": {
     "local": {
       "vars": {
@@ -75,4 +75,3 @@
     }
   }
 }
-
