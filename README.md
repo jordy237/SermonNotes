@@ -15,7 +15,7 @@ Sources acceptées : enregistrement Zoom (MP4, M4A, MP3, WAV), ou transcription 
 | 3 | Transcription Whisper (navigateur → Worker), pause/reprise, quota, relance | ✅ Terminée |
 | 4 | Structuration IA : chapitres, références bibliques vérifiées, introduction, conclusion | ✅ Terminée |
 | 5 | Éditeur deux colonnes, sauvegarde automatique, corrections vérifiées, aperçu du document | ✅ Terminée |
-| 6 | Génération PDF | À venir |
+| 6 | PDF : couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe ; deux versions | ✅ Terminée |
 | 7 | Bibliothèque, recherche, filtres | À venir |
 | 8 | Tests, sécurité, déploiement final | À venir |
 
@@ -38,7 +38,7 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 
 ## Stack
 
-- **Frontend** : React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, polices Literata et Public Sans auto-hébergées
+- **Frontend** : React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, polices Literata et Public Sans auto-hébergées, mediabunny (audio), pdfmake (PDF)
 - **Backend** : Cloudflare Worker (Hono), D1 (SQLite), Workers AI
 - **Tests** : Vitest
 
@@ -85,6 +85,7 @@ Détails : [docs/INSTALLATION.md](docs/INSTALLATION.md) — Mise en ligne : [doc
 | PATCH / DELETE | `/api/sermons/:id/chapters/:chapterId` | éditeur | Modifie (paroles du prédicateur vérifiées mot pour mot) / supprime |
 | PUT | `/api/sermons/:id/chapters/order` | éditeur | Réorganise les chapitres |
 | POST / PATCH / DELETE | `/api/sermons/:id/references[/:refId]` | éditeur | Références bibliques (livre et chapitre vérifiés, mots prononcés vérifiés) |
+| POST | `/api/sermons/:id/pdfs` | éditeur | Enregistre un téléchargement de PDF (historique ; le fichier n'est pas stocké) |
 
 Toutes les réponses d'erreur ont la forme `{ "error": { "code", "message" } }`.
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { ArrowLeft, CheckCircle2, ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ExternalLink, FileDown, Pencil, Trash2 } from "lucide-react";
 import { LANGUAGES } from "../../shared/sermon";
 import type { AnalysisState, SermonDetail, TranscriptSegmentDto } from "../../shared/types";
 import { Button, ButtonLink } from "../components/ui/Button";
@@ -15,6 +15,7 @@ import { forgetSelectedFile } from "../lib/selected-files";
 import { TranscriptionPanel } from "../components/TranscriptionPanel";
 import { AnalysisPanel } from "../components/AnalysisPanel";
 import { StructureView } from "../components/StructureView";
+import { PdfDialog } from "../components/document/PdfDialog";
 
 const SOURCE_LABEL = {
   file: "Enregistrement",
@@ -33,6 +34,7 @@ export function SermonPage() {
   const [segments, setSegments] = useState<TranscriptSegmentDto[] | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisState | null>(null);
   const [tab, setTab] = useState<"structure" | "transcript">("structure");
+  const [pdfOpen, setPdfOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -216,6 +218,25 @@ export function SermonPage() {
         </div>
 
         <aside className="flex flex-col gap-10">
+          {analysis?.structure && canEdit && !["transcribing", "analyzing"].includes(sermon.status) && (
+            <section aria-labelledby="pdf-section-title" className="rounded-[var(--radius-card)] bg-night-900 px-5 py-5 text-paper">
+              <h2 id="pdf-section-title" className="font-serif text-lg">
+                Document PDF
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-paper/70">
+                {sermon.lastPdf
+                  ? `Dernier téléchargé le ${new Date(sermon.lastPdf.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}${sermon.lastPdf.pageCount ? `, ${sermon.lastPdf.pageCount} pages` : ""}.`
+                  : "Couverture, sommaire, chapitres et conclusion, prêts à imprimer ou à partager."}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPdfOpen(true)}
+                className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-gold-light text-sm font-medium text-night-900 transition-colors hover:bg-gold-soft"
+              >
+                <FileDown size={16} aria-hidden="true" /> Créer le PDF
+              </button>
+            </section>
+          )}
           <section aria-labelledby="facts-title">
             <h2 id="facts-title" className="sr-only">
               Informations
@@ -272,6 +293,15 @@ export function SermonPage() {
           )}
         </aside>
       </div>
+
+      <PdfDialog
+        open={pdfOpen}
+        onClose={() => setPdfOpen(false)}
+        sermon={sermon}
+        structure={analysis?.structure ?? null}
+        segments={segments}
+        onDownloaded={() => void load()}
+      />
 
       <ConfirmDialog
         open={confirmOpen}

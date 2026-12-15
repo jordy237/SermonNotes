@@ -98,6 +98,8 @@ export interface SermonDetail extends SermonSummary {
     isEdited: boolean;
   } | null;
   chapterCount: number;
+  /** Dernier PDF généré (les PDF ne sont pas stockés : ils sont recréés à la demande). */
+  lastPdf: { createdAt: string; documentType: "study" | "study_with_transcript"; pageCount: number | null } | null;
 }
 
 export interface TranscriptSegmentDto {

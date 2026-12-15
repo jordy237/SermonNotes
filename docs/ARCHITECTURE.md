@@ -167,7 +167,16 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Les **notes personnelles** (enseignement, chapitres) ne sont jamais imprimées ; le **mot de la fin** de la conclusion l'est, et survit à une régénération.
 - **Aperçu** : `src/lib/document.ts` construit un modèle unique du document (couverture sans champs vides, sommaire dérivé des sous-titres réellement imprimés, chapitres, encadrés, conclusion, annexe facultative) ; l'aperçu HTML et le futur PDF (phase 6) utilisent ce même modèle.
 
-## 9. Sécurité
+## 9. PDF (phase 6)
+
+- Généré **dans le navigateur** avec pdfmake 0.3 (chargé seulement à la création, ≈ 1 Mo), à partir du même modèle que l'aperçu (`src/lib/document.ts`) ; fichier jamais stocké en ligne, recréé à la demande avec les dernières corrections.
+- A4, polices Literata et Public Sans **intégrées** (sous-ensembles, fichiers auto-hébergés ; « œ », guillemets français, apostrophes typographiques couverts) ; espaces fines et emoji remplacés ou retirés (absents des polices).
+- Page 1 : couverture pleine page bleu nuit, filets dorés, livre ouvert, champs facultatifs vides omis. Page 2 : **sommaire automatique avec numéros de page réels et liens cliquables**, sous-titres compris ; signets PDF. Numérotation des pages à partir du sommaire ; en-tête courant (titre, prédicateur) sur les pages de contenu.
+- Chaque chapitre commence sur une nouvelle page ; paroles du prédicateur avec filet doré et minutage ; encadrés « Références bibliques » et « À retenir » jamais coupés ; intitulés jamais isolés en bas de page.
+- Deux versions : étude structurée ; étude + transcription intégrale en annexe (sans résumé, avec minutage).
+- Prévisualisation du vrai PDF dans une fenêtre, puis téléchargement (« 2026-12-13 Titre.pdf ») ; chaque téléchargement est enregistré dans `pdf_documents` (compteur du tableau de bord, statut « PDF prêt »).
+
+## 10. Sécurité
 
 - Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
@@ -178,7 +187,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 
-## 10. Plan de développement
+## 11. Plan de développement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
@@ -187,7 +196,7 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 | 3 | Décodage audio dans le navigateur, découpage sur silences, envoi à Whisper morceau par morceau, progression, pause/reprise, relance des morceaux en échec, détection des trous, budget de neurones | ✅ |
 | 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques détectées et vérifiées, introduction, conclusion, vue Structure | ✅ |
 | 5 | Éditeur deux colonnes (informations, introduction, chapitres, conclusion, transcription), sauvegarde automatique, réorganisation, références et citations vérifiées, aperçu du document | ✅ |
-| 6 | PDF (couverture, sommaire cliquable, chapitres, encadrés, conclusion, annexe), téléchargement et envoi vers Google Drive | À venir |
+| 6 | PDF (couverture, sommaire cliquable paginé, chapitres, encadrés, conclusion, annexe), deux versions, prévisualisation, téléchargement, historique | ✅ (Google Drive : en attente de vos identifiants Google) |
 | 7 | Bibliothèque : cartes/liste, recherche, filtres, tri | À venir |
 | 8 | Tests d'intégration, revue sécurité, optimisation, déploiement documenté | À venir |
 

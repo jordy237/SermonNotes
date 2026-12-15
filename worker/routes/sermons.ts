@@ -1,4 +1,5 @@
 import { Hono, type Context } from "hono";
+import { z } from "zod";
 import { createSermonSchema } from "../../shared/sermon";
 import { parseTranscript } from "../../shared/transcript-import";
 import type {
@@ -167,7 +168,7 @@ sermonRoutes.post("/", requireRole("editor"), async (c) => {
 sermonRoutes.get("/:id", async (c) => {
   const s = await loadOwnedSermon(c, c.req.param("id"));
   const db = c.env.DB;
-  const [rec, tr, ch] = await db.batch([
+  const [rec, tr, ch, pdf] = await db.batch([
     db.prepare("SELECT * FROM recordings WHERE sermon_id = ? ORDER BY created_at DESC LIMIT 1").bind(s.id),
     db
       .prepare(
@@ -177,7 +178,9 @@ sermonRoutes.get("/:id", async (c) => {
       )
       .bind(s.id),
     db.prepare("SELECT COUNT(*) AS n FROM chapters WHERE sermon_id = ?").bind(s.id),
+    db.prepare("SELECT created_at, document_type, page_count FROM pdf_documents WHERE sermon_id = ? ORDER BY created_at DESC LIMIT 1").bind(s.id),
   ]);
+  const lastPdf = pdf!.results[0] as { created_at: string; document_type: "study" | "study_with_transcript"; page_count: number | null } | undefined;
   const r = rec!.results[0] as RecordingRow | undefined;
   const t = tr!.results[0] as
     | { source: "whisper" | "imported"; is_edited: number; full_text: string; segment_count: number }
@@ -217,6 +220,7 @@ sermonRoutes.get("/:id", async (c) => {
       ? { source: t.source, segmentCount: t.segment_count, wordCount: countWords(t.full_text), isEdited: t.is_edited === 1 }
       : null,
     chapterCount: (ch!.results[0] as { n: number }).n,
+    lastPdf: lastPdf ? { createdAt: lastPdf.created_at, documentType: lastPdf.document_type, pageCount: lastPdf.page_count } : null,
   };
   return c.json(detail);
 });
@@ -240,6 +244,28 @@ sermonRoutes.get("/:id/transcript", async (c) => {
     original: r.original ?? "",
   }));
   return c.json({ segments });
+});
+
+// ── Historique des PDF générés (le fichier lui-même n'est pas stocké) ────────────────────
+const pdfLogSchema = z.object({
+  documentType: z.enum(["study", "study_with_transcript"]),
+  pageCount: z.number().int().min(1).max(2000).nullable(),
+  fileSize: z.number().int().min(1).max(200 * 1024 * 1024).nullable(),
+});
+
+sermonRoutes.post("/:id/pdfs", requireRole("editor"), async (c) => {
+  const s = await loadOwnedSermon(c, c.req.param("id"));
+  const parsed = pdfLogSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return errorResponse(c, 400, "invalid_input", "Données invalides.");
+  const db = c.env.DB;
+  await db.batch([
+    db
+      .prepare("INSERT INTO pdf_documents (id, sermon_id, document_type, destination, file_size, page_count) VALUES (?, ?, ?, 'download', ?, ?)")
+      .bind(crypto.randomUUID(), s.id, parsed.data.documentType, parsed.data.fileSize, parsed.data.pageCount),
+    // Le premier PDF fait passer l'enseignement au statut « PDF prêt ».
+    db.prepare("UPDATE sermons SET status = 'ready', updated_at = ? WHERE id = ? AND status = 'structured'").bind(new Date().toISOString(), s.id),
+  ]);
+  return c.json({ ok: true }, 201);
 });
 
 // ── Suppression ─────────────────────────────────────────────────────────────────────────

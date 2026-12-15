@@ -5,7 +5,7 @@ import { buildDocument, parseContent } from "../src/lib/document";
 const sermon: SermonDetail = {
   id: "s1", title: "Demeurer en Christ", preacher: "Pasteur Samuel", sermonDate: "2026-12-13", church: null, eventContext: "Culte",
   duration: 3600, status: "structured", createdAt: "", subtitle: null, mainTheme: null, mainBibleReference: "Jean 15:5",
-  description: null, personalNotes: "privé", language: "fr", updatedAt: "", recording: null, transcript: null, chapterCount: 1,
+  description: null, personalNotes: "privé", language: "fr", updatedAt: "", recording: null, transcript: null, chapterCount: 1, lastPdf: null,
 };
 
 const structure: SermonStructure = {

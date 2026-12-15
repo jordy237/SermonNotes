@@ -2,9 +2,10 @@
 // sauvegarde automatique, aperçu du document final.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { ArrowLeft, Eye, FileText, Info, ListOrdered, Plus, ScrollText, Flag } from "lucide-react";
+import { ArrowLeft, Eye, FileDown, FileText, Info, ListOrdered, Plus, ScrollText, Flag } from "lucide-react";
 import type { AnalysisState, SermonDetail, SermonStructure, TranscriptSegmentDto } from "../../../shared/types";
 import { DocumentPreview } from "../../components/document/DocumentPreview";
+import { PdfDialog } from "../../components/document/PdfDialog";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { api, ApiRequestError } from "../../lib/api";
@@ -29,6 +30,7 @@ export function EditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [withTranscript, setWithTranscript] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -170,7 +172,16 @@ export function EditorPage() {
           {section.startsWith("chapter:") && !currentChapter && <p className="text-slate">Ce chapitre n'existe plus.</p>}
           {section === "preview" && doc && (
             <>
-              <SectionHeader title="Aperçu du document" intro="Le PDF reprendra exactement ce contenu, avec la pagination et les numéros de page." />
+              <SectionHeader
+                title="Aperçu du document"
+                intro="Le PDF reprendra exactement ce contenu, avec la pagination et les numéros de page."
+                status={
+                  <Button icon={<FileDown size={16} aria-hidden="true" />} onClick={() => setPdfOpen(true)}>
+                    Créer le PDF
+                  </Button>
+                }
+              />
+              <PdfDialog open={pdfOpen} onClose={() => setPdfOpen(false)} sermon={sermon} structure={structure} segments={segments} />
               <label className="mb-6 inline-flex items-center gap-2 text-sm text-night-800">
                 <input type="checkbox" className="accent-[var(--color-night-800)]" checked={withTranscript} onChange={(e) => setWithTranscript(e.target.checked)} />
                 Inclure la transcription intégrale en annexe
