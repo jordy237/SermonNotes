@@ -26,7 +26,11 @@
     "LOGIN_WINDOW_MINUTES": "15",
     "MAX_FILE_MB": "4096",
     "DAILY_NEURON_BUDGET": "9000",
-    "DEFAULT_LANGUAGE": "fr"
+    "DEFAULT_LANGUAGE": "fr",
+    // Structuration (phase 4) : modèle de langage sur Workers AI. Pour Llama 3.3 70B (mode JSON
+    // natif, mais environ deux fois plus cher) : "@cf/meta/llama-3.3-70b-instruct-fp8-fast".
+    "LLM_PROVIDER": "workers-ai",
+    "LLM_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct"
   },
 
   // ── PHASE 1 : base de données ────────────────────────────────────────────────
@@ -62,7 +66,8 @@
         "MAX_FILE_MB": "4096",
         "DAILY_NEURON_BUDGET": "9000",
         "DEFAULT_LANGUAGE": "fr",
-        "TRANSCRIPTION_MOCK": "true"
+        "TRANSCRIPTION_MOCK": "true",
+        "LLM_PROVIDER": "mock"
       },
       "d1_databases": [
         {

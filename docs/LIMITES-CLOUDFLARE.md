@@ -21,10 +21,20 @@ Vérifié le **14 décembre 2026** sur developers.cloudflare.com. Les quotas cha
 - Un enseignement de 2 h consomme ≈ 5 600 neurones ; la structuration LLM (phase 4) s'y ajoute.
 - Conclusion : **un enseignement de 2 h par jour** en gratuit, traitement étalé automatiquement si nécessaire.
 
+## Structuration par l'IA (phase 4)
+
+| Modèle (Workers AI) | Neurones / M jetons entrée | Neurones / M jetons sortie | Estimation pour 2 h |
+| --- | --- | --- | --- |
+| Mistral Small 3.1 24B (défaut) | 31 876 | 50 488 | ≈ 2 600 |
+| Llama 3.3 70B fp8 fast | 26 668 | 204 805 | ≈ 4 900 |
+
+Transcription (≈ 5 600) + structuration (≈ 2 600) ≈ 8 200 neurones : un enseignement de 2 h complet par jour sur l'offre gratuite. Au-delà, l'application s'arrête d'elle-même et reprend le lendemain.
+
 ## Risques à confirmer au premier déploiement
 
 1. **10 ms de CPU** : la connexion (PBKDF2, 100 000 itérations) et l'encodage des segments audio peuvent dépasser cette limite (erreur 1102). Si c'est le cas : passer à Workers Paid (recommandé pour un usage réel), ou utiliser Cloudflare Access pour l'authentification.
 2. Les dépassements D1 font échouer les requêtes depuis le 1er septembre 2026 : surveiller le tableau de bord D1.
+3. Mistral Small n'est pas dans la liste officielle des modèles « mode JSON » de Workers AI : SermonNotes demande le JSON par la consigne, le relit avec tolérance et refait une tentative si besoin. Si les réponses sont souvent illisibles, passer `LLM_MODEL` à Llama 3.3 70B (mode JSON natif).
 
 ## Mécanismes anti-gaspillage intégrés
 
@@ -32,5 +42,6 @@ Vérifié le **14 décembre 2026** sur developers.cloudflare.com. Les quotas cha
 - Import de transcriptions YouTube / sous-titres : aucun neurone consommé pour la transcription.
 - `jobs.idempotency_key` : une même tâche ne peut pas être lancée deux fois.
 - Relance limitée aux segments en échec, jamais à l'ensemble.
-- Analyse LLM mise en cache tant que la transcription n'a pas changé.
+- Structure mise en cache tant que la transcription n'a pas changé (empreinte) ; une régénération est demandée explicitement.
+- Reprise de la structuration à la partie suivante : une partie déjà analysée n'est jamais renvoyée à l'IA.
 - Compteur `usage_counters` et budget `DAILY_NEURON_BUDGET` (9 000 par défaut, marge de 10 %).

@@ -22,6 +22,16 @@ export interface Env {
   ENVIRONMENT?: string;
   /** "true" : transcription simulée, sans appel à Workers AI (tests locaux, aucun quota consommé). */
   TRANSCRIPTION_MOCK?: string;
+  /** Fournisseur de modèle de langage : workers-ai (défaut) | openai-compatible | mock. */
+  LLM_PROVIDER?: string;
+  /** Modèle (défaut : @cf/mistralai/mistral-small-3.1-24b-instruct sur Workers AI). */
+  LLM_MODEL?: string;
+  /** Fournisseur compatible OpenAI : URL de base (ex. http://mon-serveur:11434/v1 pour Ollama). */
+  LLM_BASE_URL?: string;
+  /** Secret : clé d'API du fournisseur compatible OpenAI (wrangler secret put LLM_API_KEY). */
+  LLM_API_KEY?: string;
+  /** "true" pour demander une réponse JSON au fournisseur compatible OpenAI. */
+  LLM_JSON_MODE?: string;
 }
 
 export interface AppVariables {

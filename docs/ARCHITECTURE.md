@@ -48,17 +48,19 @@ sermonnotes/
 ├── migrations/                 # Migrations D1 versionnées
 │   ├── 0001_initial_schema.sql
 │   ├── 0002_no_file_storage_and_text_import.sql
-│   └── 0003_registration_approval.sql
+│   ├── 0003_registration_approval.sql
+│   └── 0004_analysis.sql
 ├── shared/                     # Code commun navigateur / Worker
 │   ├── types.ts                # Contrat API
 │   ├── sermon.ts               # Validation (zod), formats acceptés, contextes, langues
-│   └── transcript-import.ts    # Lecture YouTube / SRT / VTT / texte
+│   ├── transcript-import.ts    # Lecture YouTube / SRT / VTT / texte
+│   └── bible.ts                # 66 livres, variantes, chapitres, détection des références
 ├── worker/                     # Backend (Cloudflare Worker)
 │   ├── index.ts                # Point d'entrée, routage
 │   ├── middleware/             # auth (sessions, rôles), sécurité (en-têtes, CSRF)
 │   ├── lib/                    # crypto, sessions, validation, http
 │   ├── routes/                 # auth, dashboard, sermons (+ transcription, analyse…)
-│   └── services/               # transcription (Whisper, budget, nettoyage) ; [P4] llm/, analysis
+│   └── services/               # transcription ; llm/ (fournisseurs) ; analysis/ (blocs, consignes, vérification, assemblage)
 ├── src/                        # Frontend (React)
 │   ├── i18n/                   # fr.ts (+ autres langues plus tard)
 │   ├── lib/                    # api, auth, format, media (analyse locale des fichiers)
@@ -72,7 +74,7 @@ sermonnotes/
 
 ## 3. Schéma de base de données (D1)
 
-Migrations : `0001_initial_schema.sql`, `0002_no_file_storage_and_text_import.sql`, `0003_registration_approval.sql` (inscription avec validation : `approval_status`, `registration_message`, `approved_at`, `approved_by`).
+Migrations : `0001_initial_schema.sql`, `0002_no_file_storage_and_text_import.sql`, `0003_registration_approval.sql` (inscription avec validation : `approval_status`, `registration_message`, `approved_at`, `approved_by`), `0004_analysis.sql` (`chapters.pastor_quotes`, `sermon_analyses.suggested_title` et `transcript_hash`, `bible_references.source`, table `analysis_blocks`).
 
 ```
 users ─┬─< sessions
@@ -134,7 +136,28 @@ login_attempts   usage_counters
 
 Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne hors ligne) ; `npm run dev:ai` utilise le vrai Whisper (nécessite `npx wrangler login`).
 
-## 7. Sécurité
+## 7. Structuration (phase 4) en détail
+
+**Modèle par défaut** : `@cf/mistralai/mistral-small-3.1-24b-instruct` sur Workers AI (éditeur français, très bon en français, 31 876 neurones par million de jetons en entrée et 50 488 en sortie). Alternative : `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (mode JSON natif, sortie environ quatre fois plus chère). Le fournisseur est interchangeable (`LLM_PROVIDER` : `workers-ai`, `openai-compatible` pour Ollama auto-hébergé, Mistral, Groq…, ou `mock`).
+
+**Déroulement** (piloté par le navigateur, comme la transcription) :
+1. La transcription est découpée en parties d'environ 12 minutes, sur des limites de passages.
+2. Chaque partie est analysée dans l'ordre, avec le résumé des parties précédentes : thèmes (titre, début, résumé, idées, arguments, points essentiels, applications), paroles du prédicateur, références bibliques.
+3. Une synthèse regroupe les thèmes en chapitres et rédige l'introduction, le thème central, l'objectif et la conclusion.
+4. L'ensemble est enregistré en une transaction ; la structure précédente est remplacée.
+
+**Vérification de fidélité (code déterministe, après l'IA)** :
+- *Paroles du prédicateur* : gardées seulement si elles se retrouvent mot pour mot dans la transcription (casse et ponctuation ignorées) ; le texte enregistré est celui de la transcription, pas celui de l'IA.
+- *Références explicites* (« Jean chapitre 15 verset 5 », « Romains 8, versets 28 à 30 ») : détectées sans IA.
+- *Références proposées par l'IA* : livre connu et chapitre existant obligatoires (66 livres, nombre de chapitres) ; une « citation » n'est présentée comme telle que si les mots prononcés sont retrouvés ; sinon elle devient une allusion, gardée seulement si l'IA l'estime fiable (≥ 0,7). Jamais de texte de verset généré.
+- *Chapitres* : couvrent toute la prédication, dans l'ordre, sans trou, même si l'IA oublie ou mélange des thèmes ; repli automatique (un chapitre par partie) si la synthèse est illisible.
+- Les éléments écartés sont comptés dans le journal de la tâche.
+
+**Affichage** : quatre provenances toujours distinguées — paroles du prédicateur (filet doré, mot pour mot, avec timestamp), références bibliques (avec leur origine : repérée dans la transcription / proposée par l'IA), résumés rédigés par l'IA, suggestions pédagogiques de l'IA.
+
+**Coût estimé pour 2 h** : environ 2 600 neurones avec Mistral Small (≈ 0,03 $ au-delà du gratuit). Avec la transcription (≈ 5 600), un enseignement complet tient dans le budget gratuit d'une journée (9 000 sur 10 000), à condition de ne rien transcrire d'autre ce jour-là.
+
+## 8. Sécurité
 
 - Mots de passe : PBKDF2-SHA256, 100 000 itérations, sel aléatoire, comparaison en temps constant, empreinte factice si le compte n'existe pas.
 - Sessions : jeton 256 bits dans un cookie `__Host-` HttpOnly, Secure, SameSite=Lax ; seule l'empreinte est stockée ; révocation côté serveur.
@@ -145,14 +168,14 @@ Développement : `npm run dev` simule Whisper (aucun quota consommé, fonctionne
 - Validation systématique côté serveur (zod), même si le navigateur a déjà validé.
 - Aucun fichier stocké en ligne ; aucun secret dans le navigateur.
 
-## 8. Plan de développement
+## 9. Plan de développement
 
 | Phase | Contenu | État |
 | --- | --- | --- |
 | 1 | Projet, design system, navigation, tableau de bord, authentification | ✅ |
 | 2 | Formulaire « Nouvel enseignement », vérification locale des fichiers (format, signature, taille, durée, empreinte, doublons), import de transcriptions YouTube/SRT/VTT/texte, fiche enseignement, suppression | ✅ |
 | 3 | Décodage audio dans le navigateur, découpage sur silences, envoi à Whisper morceau par morceau, progression, pause/reprise, relance des morceaux en échec, détection des trous, budget de neurones | ✅ |
-| 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques classées, conclusion | À venir |
+| 4 | Abstraction LLM, analyse par blocs, chapitres, références bibliques détectées et vérifiées, introduction, conclusion, vue Structure | ✅ |
 | 5 | Éditeur deux colonnes, correction de la transcription, réorganisation, sauvegarde automatique, prévisualisation | À venir |
 | 6 | PDF (couverture, sommaire cliquable, chapitres, encadrés, conclusion, annexe), téléchargement et envoi vers Google Drive | À venir |
 | 7 | Bibliothèque : cartes/liste, recherche, filtres, tri | À venir |

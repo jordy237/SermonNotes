@@ -8,6 +8,7 @@ import { authRoutes } from "./routes/auth";
 import { dashboardRoutes } from "./routes/dashboard";
 import { sermonRoutes } from "./routes/sermons";
 import { transcriptionRoutes } from "./routes/transcription";
+import { analysisRoutes } from "./routes/analysis";
 import type { AppConfig } from "../shared/types";
 import { intVar } from "./lib/http";
 
@@ -28,6 +29,7 @@ app.route("/admin", adminRoutes);
 app.use("/sermons/*", requireAuth);
 app.use("/sermons", requireAuth);
 app.route("/sermons", transcriptionRoutes);
+app.route("/sermons", analysisRoutes);
 app.route("/sermons", sermonRoutes);
 app.get("/config", requireAuth, (c) =>
   c.json<AppConfig>({

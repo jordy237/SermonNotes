@@ -153,3 +153,64 @@ export interface AdminUser {
   lastLoginAt: string | null;
   sermonCount: number;
 }
+
+export type QuotationType = "explicit_quote" | "reference" | "allusion";
+
+export interface BibleRefDto {
+  id: string;
+  reference: string;
+  type: QuotationType;
+  /** Mots exacts prononcés par le prédicateur (jamais le texte d'une traduction). */
+  quotation: string | null;
+  timestamp: number | null;
+  confidence: number | null;
+  source: "detected" | "ai" | "manual";
+  verified: boolean;
+}
+
+export interface ChapterDto {
+  id: string;
+  number: number;
+  title: string;
+  subtitle: string | null;
+  start: number | null;
+  end: number | null;
+  summary: string;
+  content: string;
+  subheadings: Array<{ title: string; start: number }>;
+  arguments: string[];
+  keyPoints: string[];
+  applications: string[];
+  pastorQuotes: Array<{ text: string; start: number }>;
+  origin: "ai" | "manual" | "ai_edited";
+  refs: BibleRefDto[];
+}
+
+export interface SermonStructure {
+  suggestedTitle: string | null;
+  introduction: string;
+  centralTheme: string;
+  objective: string;
+  conclusion: {
+    synthesis: string;
+    exhortations: string[];
+    lessons: string[];
+    reflectionQuestions: string[];
+    applications: string[];
+  };
+  chapters: ChapterDto[];
+  provider: string | null;
+  model: string | null;
+  createdAt: string;
+}
+
+export interface AnalysisState {
+  status: "none" | "in_progress" | "done";
+  /** La transcription a changé depuis la dernière analyse. */
+  stale: boolean;
+  blocks: Array<{ index: number; start: number; end: number; status: "pending" | "done" | "failed"; attempts: number; error: string | null }>;
+  budget: { used: number; limit: number; resetAt: string };
+  estimate: { neurons: number; blocks: number } | null;
+  provider: { id: string; model: string };
+  structure: SermonStructure | null;
+}

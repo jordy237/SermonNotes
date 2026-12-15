@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ArrowLeft, CheckCircle2, ExternalLink, Trash2 } from "lucide-react";
 import { LANGUAGES } from "../../shared/sermon";
-import type { SermonDetail, TranscriptSegmentDto } from "../../shared/types";
+import type { AnalysisState, SermonDetail, TranscriptSegmentDto } from "../../shared/types";
 import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { SermonStatusBadge } from "../components/ui/StatusBadge";
@@ -13,6 +13,8 @@ import { formatDuration, formatSermonDate, formatTimestamp } from "../lib/format
 import { formatBytes } from "../lib/media";
 import { forgetSelectedFile } from "../lib/selected-files";
 import { TranscriptionPanel } from "../components/TranscriptionPanel";
+import { AnalysisPanel } from "../components/AnalysisPanel";
+import { StructureView } from "../components/StructureView";
 
 const SOURCE_LABEL = {
   file: "Enregistrement",
@@ -29,6 +31,8 @@ export function SermonPage() {
 
   const [sermon, setSermon] = useState<SermonDetail | null>(null);
   const [segments, setSegments] = useState<TranscriptSegmentDto[] | null>(null);
+  const [analysis, setAnalysis] = useState<AnalysisState | null>(null);
+  const [tab, setTab] = useState<"structure" | "transcript">("structure");
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -40,6 +44,7 @@ export function SermonPage() {
       if (s.transcript && s.transcript.segmentCount > 0) {
         const r = await api<{ segments: TranscriptSegmentDto[] }>(`/sermons/${encodeURIComponent(id)}/transcript`);
         setSegments(r.segments);
+        setAnalysis(await api<AnalysisState>(`/sermons/${encodeURIComponent(id)}/analysis`));
       }
     } catch (e) {
       setError(e instanceof ApiRequestError ? e.message : "Impossible de charger l'enseignement.");
@@ -119,41 +124,90 @@ export function SermonPage() {
               }}
               onCompleted={() => void load()}
             />
-          ) : (
-            <NextStep sermon={sermon} />
-          )}
+          ) : analysis ? (
+            <AnalysisPanel
+              sermonId={sermon.id}
+              state={analysis}
+              canEdit={canEdit}
+              onStarted={() => {
+                setJustCreated(false);
+                setSermon((s) => (s ? { ...s, status: "analyzing" } : s));
+              }}
+              onFinished={() => {
+                setTab("structure");
+                void load();
+              }}
+            />
+          ) : null}
 
           {sermon.description && (
             <p className="mt-10 max-w-[68ch] leading-relaxed text-night-800">{sermon.description}</p>
           )}
 
-          <section aria-labelledby="transcript-title" className="mt-12">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="transcript-title" className="font-serif text-xl font-medium text-night-900">
-                Transcription
-              </h2>
-              {sermon.transcript && (
-                <p className="text-sm text-slate">
-                  {sermon.transcript.wordCount.toLocaleString("fr-FR")} mots,{" "}
-                  {sermon.transcript.source === "imported" ? "importée" : "Whisper"}
-                </p>
-              )}
+          {analysis?.structure && (
+            <div role="tablist" aria-label="Contenu de l'enseignement" className="mt-12 flex gap-6 border-b border-mist">
+              {(
+                [
+                  ["structure", "Structure"],
+                  ["transcript", "Transcription"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  role="tab"
+                  type="button"
+                  id={`tab-${value}`}
+                  aria-selected={tab === value}
+                  aria-controls={`panel-${value}`}
+                  onClick={() => setTab(value)}
+                  className={`-mb-px border-b-2 pb-2.5 font-serif text-lg transition-colors ${
+                    tab === value ? "border-gold text-night-900" : "border-transparent text-slate hover:text-night-900"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            {!segments || segments.length === 0 ? (
-              <p className="mt-4 text-slate">La transcription apparaîtra ici une fois réalisée.</p>
-            ) : (
-              <ol className="mt-5 flex flex-col">
-                {segments.map((s) => (
-                  <li key={s.index} className="grid grid-cols-[64px_minmax(0,1fr)] gap-4 border-t border-mist py-3.5 first:border-t-0">
-                    <span className="pt-0.5 text-right text-[13px] tabular-nums text-slate-light">
-                      {sermon.duration ? formatTimestamp(s.start) : ""}
-                    </span>
-                    <p className="max-w-[68ch] font-serif text-[16px] leading-[1.7] text-night-900">{s.text}</p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
+          )}
+
+          {analysis?.structure && tab === "structure" ? (
+            <div role="tabpanel" id="panel-structure" aria-labelledby="tab-structure" className="mt-8">
+              <StructureView structure={analysis.structure} currentTitle={sermon.title} />
+            </div>
+          ) : (
+            <section
+              aria-labelledby="transcript-title"
+              id="panel-transcript"
+              role={analysis?.structure ? "tabpanel" : undefined}
+              className={analysis?.structure ? "mt-8" : "mt-12"}
+            >
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id="transcript-title" className={analysis?.structure ? "sr-only" : "font-serif text-xl font-medium text-night-900"}>
+                  Transcription
+                </h2>
+                {sermon.transcript && (
+                  <p className="text-sm text-slate">
+                    {sermon.transcript.wordCount.toLocaleString("fr-FR")} mots,{" "}
+                    {sermon.transcript.source === "imported" ? "importée" : "Whisper"}
+                  </p>
+                )}
+              </div>
+              {!segments || segments.length === 0 ? (
+                <p className="mt-4 text-slate">La transcription apparaîtra ici une fois réalisée.</p>
+              ) : (
+                <ol className="mt-5 flex flex-col">
+                  {segments.map((s) => (
+                    <li key={s.index} className="grid grid-cols-[64px_minmax(0,1fr)] gap-4 border-t border-mist py-3.5 first:border-t-0">
+                      <span className="pt-0.5 text-right text-[13px] tabular-nums text-slate-light">
+                        {sermon.duration ? formatTimestamp(s.start) : ""}
+                      </span>
+                      <p className="max-w-[68ch] font-serif text-[16px] leading-[1.7] text-night-900">{s.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          )}
         </div>
 
         <aside className="flex flex-col gap-10">
@@ -234,23 +288,5 @@ function BackLink() {
     <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate hover:text-night-900">
       <ArrowLeft size={15} aria-hidden="true" /> Tableau de bord
     </Link>
-  );
-}
-
-/** Indique toujours à l'utilisateur où il en est et ce qui vient ensuite. */
-function NextStep({ sermon }: { sermon: SermonDetail }) {
-  let title: string;
-  let body: string;
-  if (sermon.status === "transcribed") {
-    title = "Transcription prête";
-    body = "Prochaine étape : la structuration par l'IA (chapitres, références bibliques, synthèse), qui arrive avec la phase 4.";
-  } else {
-    return null;
-  }
-  return (
-    <div className="signet rounded-[var(--radius-card)] bg-white py-4 pl-6 pr-5 ring-1 ring-mist">
-      <p className="font-medium text-night-900">{title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-slate">{body}</p>
-    </div>
   );
 }
